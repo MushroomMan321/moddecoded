@@ -277,9 +277,11 @@ details.cfg summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-c
         <h2>Build it in Minecraft</h2>
         <div class="row"><label for="xVer">Minecraft</label><select id="xVer" aria-label="Minecraft version"></select><span></span></div>
         <div class="row"><label for="xWhat">Include</label><select id="xWhat"><option value="both">Reactor and turbine</option><option value="r">Reactor only</option><option value="t">Turbine only</option></select><span></span></div>
-        <div class="btns"><button class="btn" type="button" id="xGo">Download .nbt schematic</button></div>
+        <div class="btns"><button class="btn" type="button" id="xGo">Download .nbt schematic</button><button class="btn" type="button" id="xBg">Download Building Gadgets .json</button><button class="btn" type="button" id="xBgCopy">Copy for Building Gadgets</button></div>
         <p class="hint" id="xHint"></p>
         <p class="hint">Put the file in <code>.minecraft/schematics</code> to load it with Create's Schematic Table or Litematica, or in <code>saves/&lt;world&gt;/generated/minecraft/structures</code> to load it with a structure block. A survival Schematicannon may leave the rotors bare; if so, right-click each rotor with two turbine blades.</p>
+        <p class="hint"><b>Building Gadgets 2:</b> click <b>Copy for Building Gadgets</b> (or open the .json and copy all of it). In a Template Manager, put your Copy-Paste Gadget in the top slot and paper or a template in the bottom one, click <b>Paste</b>, then <b>Load</b> to put it on the gadget. Tested with Building Gadgets 2 1.3.9 in ATM10. A template holds no block data, so the rotors come out bare: right-click each with two turbine blades.</p>
+        <p class="hint" id="xBgMsg" role="status"></p>
       </div>
     </section>
   </div>
@@ -720,6 +722,7 @@ function buildStructure(what,dataVersion){
 }
 const canGzip=mdSchematic.canGzip;
 function renderExport(){
+  bgRender();
   const what=$("xWhat").value, parts=exportParts(what), need=turbinesNeeded(), dims=([,l,w,h])=>`${l}×${w}×${h}`;
   const r=parts.find(p=>p[0]==="r"), t=parts.find(p=>p[0]==="t");
   $("xGo").disabled=!canGzip||!parts.length;
@@ -741,6 +744,10 @@ mdSchematic.versionPicker($("xVer"),"mek-fission-mc");
 $("xWhat").onchange=renderExport;
 $("xGo").onclick=()=>downloadNbt().catch(()=>{ $("xHint").textContent="Couldn't build the file. Reload the page and try again."; });
 
+const bgRender=mdSchematic.bgButtons({ver:$("xVer"), ok:()=>exportParts($("xWhat").value).length>0,
+  build:()=>buildStructure($("xWhat").value,mdSchematic.dataVersion($("xVer"))[1]),
+  name:()=>{ const what=$("xWhat").value, {L,W,H,tL,tW,tH}=state;
+    return ["mekanism",what!=="t"&&`fission-${L}x${W}x${H}`,what!=="r"&&`turbine-${tL}x${tW}x${tH}`,"building-gadgets"].filter(Boolean).join("-"); }});
 /* design code (mdf1): the whole design as one string, used by share links.
    mdf1.L.W.H.A.cols.tL.tW.tH.rotor.blades.coils.vents.cond.coolant.burn.biome
    cols: interior fuel columns, bit i = column x*(W-2)+z, least significant bit first, base64url without padding.
