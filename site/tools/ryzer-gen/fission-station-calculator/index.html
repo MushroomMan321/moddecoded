@@ -229,10 +229,12 @@ details.cfg summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-c
       <div class="box" id="export">
         <h2>Build it in Minecraft</h2>
         <ul class="parts" id="xParts"></ul>
-        <div class="btns"><button class="btn" type="button" id="xGo">Download .nbt schematic</button></div>
+        <div class="btns"><button class="btn" type="button" id="xGo">Download .nbt schematic</button><button class="btn" type="button" id="xBg">Download Building Gadgets .json</button><button class="btn" type="button" id="xBgCopy">Copy for Building Gadgets</button></div>
         <p class="hint" id="xHint"></p>
         <p class="hint">For Create's <b>Schematicannon</b>, put the file in <code>.minecraft/schematics</code>, load it at a Schematic Table and fire away; Litematica reads the same folder. For a structure block, put it in <code>saves/&lt;world&gt;/generated/minecraft/structures</code>. The station forms by itself when its last part is placed, facing north: the Station Control Core sits on the north side. Rotate it when you place it. Minecraft 1.21.1, the only version Ryzer Gen runs on.</p>
         <p class="hint">The control core carries this core's channel plan in its block data. A structure block keeps it. The Schematicannon and Litematica may leave block data out; then plan the channels again in the control screen. Rods, graphite and control rods go in by hand or through the fuel port. Tested with <code>/place template</code> (what a structure block does) on a server: the station formed by itself and kept the plan. The Schematicannon hasn't been tried.</p>
+        <p class="hint"><b>Building Gadgets 2:</b> click <b>Copy for Building Gadgets</b> (or open the .json and copy all of it). In a Template Manager, put your Copy-Paste Gadget in the top slot and paper or a template in the bottom one, click <b>Paste</b>, then <b>Load</b> to put it on the gadget. Tested with Building Gadgets 2 1.3.9 in ATM10. A template holds no block data, so the core comes without this channel plan: plan the channels again in the control screen.</p>
+        <p class="hint" id="xBgMsg" role="status"></p>
       </div>
     </section>
   </div>
@@ -748,6 +750,7 @@ function buildStructure(){
   return {DataVersion:3955,size:[12,11,12],palette,blocks,entities:[]};
 }
 function renderExport(){
+  bgRender();
   const c={}; for(const k of CELLS.values()) if(k!=="air") c[k]=(c[k]||0)+1;
   $("xParts").innerHTML=["casing","glass","rotor","core"].map(k=>`<li><img src="${PART_ICON[k]}" alt=""><span>${PART_NAMES[k]}</span><span class="n">${fmt(c[k])}</span></li>`).join("");
   const planned=state.core.filter(k=>k!=="E").length;
@@ -757,6 +760,7 @@ function renderExport(){
 }
 $("xGo").onclick=()=>mdSchematic.download(buildStructure(),"ryzer-gen-fission-station.nbt").catch(()=>{ $("xHint").textContent="Couldn't build the file. Reload the page and try again."; });
 
+const bgRender=mdSchematic.bgButtons({build:()=>buildStructure(), name:()=>"ryzer-gen-fission-station-building-gadgets"});
 /* ================= config UI ================= */
 function renderCfg(){
   renderPresetButtons();

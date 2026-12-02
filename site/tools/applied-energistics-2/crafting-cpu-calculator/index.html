@@ -250,9 +250,11 @@ details.mats .guide-cols{margin-top:10px}
       <div class="box" id="export">
         <h2>Build it in Minecraft</h2>
         <div class="row"><label for="xVer">Minecraft</label><select id="xVer" aria-label="Minecraft version"></select><span></span></div>
-        <div class="btns"><button class="btn" type="button" id="xGo">Download .nbt schematic</button></div>
+        <div class="btns"><button class="btn" type="button" id="xGo">Download .nbt schematic</button><button class="btn" type="button" id="xBg">Download Building Gadgets .json</button><button class="btn" type="button" id="xBgCopy">Copy for Building Gadgets</button></div>
         <p class="hint" id="xHint"></p>
         <p class="hint">Put the file in <code>.minecraft/schematics</code> to load it with Create's Schematic Table or Litematica, or in <code>saves/&lt;world&gt;/generated/minecraft/structures</code> to load it with a structure block.</p>
+        <p class="hint"><b>Building Gadgets 2:</b> click <b>Copy for Building Gadgets</b> (or open the .json and copy all of it). In a Template Manager, put your Copy-Paste Gadget in the top slot and paper or a template in the bottom one, click <b>Paste</b>, then <b>Load</b> to put it on the gadget. Tested with Building Gadgets 2 1.3.9 in ATM10.</p>
+        <p class="hint" id="xBgMsg" role="status"></p>
       </div>
     </section>
   </div>
@@ -660,6 +662,7 @@ function buildStructure(dataVersion){
   return {DataVersion:dataVersion,size:[L,H,W],palette,blocks,entities:[]};
 }
 function renderExport(){
+  bgRender();
   $("xGo").disabled=!mdSchematic.canGzip;
   if(!mdSchematic.canGzip){ $("xHint").textContent="This browser can't compress files. Try a current Chrome, Firefox, Edge or Safari."; return; }
   const mega=Object.keys(R.c).some(k=>TYPES[k].mega);
@@ -672,6 +675,8 @@ async function downloadNbt(){
 mdSchematic.versionPicker($("xVer"),"ae2-cpu-mc");
 $("xGo").onclick=()=>downloadNbt().catch(()=>{ $("xHint").textContent="Couldn't build the file. Reload the page and try again."; });
 
+const bgRender=mdSchematic.bgButtons({ver:$("xVer"), build:()=>buildStructure(mdSchematic.dataVersion($("xVer"))[1]),
+  name:()=>`ae2-crafting-cpu-${state.L}x${state.W}x${state.H}-${short(R.bytes)}-building-gadgets`});
 /* design code (mdc1): the whole design as one string, used by share links.
    mdc1.mods.L.W.H.shape.fill.mon.acc.macc.s1k.s4k.s16k.s64k.s256k.s1m.s4m.s16m.s64m.s256m
    mods is e (AE2 only) or m (with MEGA Cells); shape is a (smallest box) or f (fixed L×W×H);
