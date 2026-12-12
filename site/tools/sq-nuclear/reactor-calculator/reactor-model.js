@@ -1,4 +1,4 @@
-/* SQ-Nuclear 0.99.3-beta.1: the fuel rod drive (pressurized water reactor) and its steam line, steady state.
+/* SQ-Nuclear 0.99.6-beta.1 (read from 0.99.3, updated for the 0.99.5 core changes): the fuel rod drive (pressurized water reactor) and its steam line, steady state.
    Read from the decompiled jar: machine/big/DriveCore, CoreChemistry, BigMachineBlockEntity.vessel() / controlRods() /
    steamGenerator(), turbine/TurbineControllerBlockEntity, reactor/FuelRodBlock(Entity), reactor/PartStages and
    data/nuclearsq/cooling_values.json. NOT YET CHECKED IN GAME: every number lives in SQN_C below so a rig check can
@@ -17,7 +17,7 @@ const C = {
   tierOutput: [1, 3.75, 7.5, 12.5],   // FuelRodBlock.OUTPUT, T1..T4: steam from the same charge
   moxPower: 1.3, moxHeat: 1.15, moxXenon: 1.5,   // CoreChemistry.MOX_*
   heatFull: 0.7,            // heat gain per tick at full insertion
-  passiveCooling: 0.2,
+  passiveCooling: 0.2,      // 0.99.5+: only while primary water flows (or a cooler adds cooling), DriveCore.tick:67-68
   coolingPerMb: 0.001,      // per mB of (normalised) flow
   dryHeatPerMb: 0.0025,     // per mB/t the loop can't take
   riseScale: 0.8,           // heat_rise_pct 80: positive net heat is scaled by this
@@ -42,6 +42,7 @@ const C = {
   sgPrimary: 2560, sgWet: 1280,             // steam generator: 2 mB primary -> 1 mB wet steam
   preheatBonus: 0.15,                       // preheated feedwater: +15 % steam per mB primary
   pressurizerPower: 1200, containmentPower: 150,
+  eccPower: 360,                             // emergency cooling unit: 0.99.5+ runs whenever powered, so always drawn
   // steam line (cooling_values.json)
   lineIn: 1280,                              // separator, dryer, reheater: mB/t in each
   separator: 0.9, dryer: 0.975, reheater: 0.8,
@@ -118,7 +119,8 @@ function core(want,flow,W,modP,modH,coolerAdd,moxShare,d){
   const norm=want>0?Math.min(1,W/want):1;
   const ins=want>0?Math.min(1,want/W):0;
   const gain=ins*C.heatFull*modH*(1+(C.moxHeat-1)*moxShare)+missing*norm*C.dryHeatPerMb;
-  const cooling=C.passiveCooling+(flow*norm*C.coolingPerMb+coolerAdd)*(1-C.crudLossPct/100*clamp(d.deposits,0,100)/100);
+  const passive=(flow>0||coolerAdd>0)?C.passiveCooling:0;   // 0.99.5+: no flow, no passive cooling
+  const cooling=passive+(flow*norm*C.coolingPerMb+coolerAdd)*(1-C.crudLossPct/100*clamp(d.deposits,0,100)/100);
   const net=gain-cooling;
   // heat sits at 0 unless gain > cooling; then it climbs at net x 0.8 per tick to 1000, and explodes 250 ticks later
   const toFull=net>0?C.maxHeat/(net*C.riseScale):Infinity;
@@ -197,6 +199,7 @@ function plant(d,s){
     ["High-pressure pump",d.hpPumps,C.hpPumpPower],
     ["Pressurizer (while heating)",1,C.pressurizerPower],
     ["Containment",d.containment?1:0,C.containmentPower],
+    ["Emergency cooling unit",1,C.eccPower],
     ["Condenser",condensers,C.condenserPower],
     ["Water treatment",treatment,C.waterTreatmentPower],
     ["Feedwater pump",feedPumps,C.feedPumpPower],

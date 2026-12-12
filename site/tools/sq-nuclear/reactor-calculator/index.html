@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>SQ-Nuclear Reactor Calculator</title>
-<meta name="description" content="SQ-Nuclear fuel rod drive planner: load nine shafts with tier 1-4 or MOX fuel rods, set the rod step, moderator, cooler, pumps, steam line and turbines, and see the water flow, heat vs cooling, time to meltdown, steam, FE/t fresh and over the rods' life, recombiners and xenon filters, from the SQ-Nuclear 0.99.3-beta.1 code.">
+<meta name="description" content="SQ-Nuclear fuel rod drive planner: load nine shafts with tier 1-4 or MOX fuel rods, set the rod step, moderator, cooler, pumps, steam line and turbines, and see the water flow, heat vs cooling, time to meltdown, steam, FE/t fresh and over the rods' life, recombiners and xenon filters, from the SQ-Nuclear 0.99.6-beta.1 code.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=VT323&display=swap">
@@ -157,10 +157,10 @@ details.more summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Mod Decoded</a> / SQ-Nuclear / Reactor Calculator</nav>
   <header class="top">
     <h1>SQ-Nuclear <span class="y">Reactor Calculator</span></h1>
-    <span class="src">Formulas from the <a href="https://www.curseforge.com/minecraft/mc-mods/sq-nuclear">SQ-Nuclear 0.99.3-beta.1</a> jar · NeoForge 1.21.1</span>
+    <span class="src">Formulas from the <a href="https://www.curseforge.com/minecraft/mc-mods/sq-nuclear">SQ-Nuclear 0.99.6-beta.1</a> jar · NeoForge 1.21.1</span>
   </header>
   <p class="lede">Load the fuel rod drive's nine shafts, set the rod step, the moderator and cooler, and the primary loop and steam line around it. See how much water the core wants and gets, whether its heat stays at 0 or runs to a <b>meltdown</b>, the steam and <b>FE/t</b> fresh and over the rods' life, and the <b>recombiners</b> and <b>xenon filters</b> it needs.</p>
-  <p class="unverified" role="note"><span aria-hidden="true">⚠</span><span><b>From the mod's code, not yet verified in game.</b> Every number here is read from the decompiled 0.99.3-beta.1 jar and its data files. We haven't built these reactors in a world yet. If yours doesn't match, <a href="https://github.com/MushroomMan321/moddecoded/issues/new?template=wrong-result.yml" style="color:#F2E36A">say so</a>.</span></p>
+  <p class="unverified" role="note"><span aria-hidden="true">⚠</span><span><b>From the mod's code, not yet verified in game.</b> Every number here is read from the decompiled 0.99.6-beta.1 jar and its data files. We haven't built these reactors in a world yet. If yours doesn't match, <a href="https://github.com/MushroomMan321/moddecoded/issues/new?template=wrong-result.yml" style="color:#F2E36A">say so</a>.</span></p>
 
   <div class="grid">
     <section class="stage" aria-label="Fuel rod drive">
@@ -291,7 +291,8 @@ chem  = (1 − 0.4 × xenon over 30 %) × (1 − boron/2000)</pre>
 insertion = min(1, want ÷ (640 × mod))
 gain = insertion × 0.7 × heat × (1 + 0.15 MOX)
      + water it can't get × norm × 0.0025
-cool = 0.2 + (flow × norm × 0.001 + cooler)
+cool = 0.2 (only while water flows)
+     + (flow × norm × 0.001 + cooler)
            × (1 − 0.15 × deposits)
 heat += (gain − cool) × 0.8 per tick, to 1,000</pre>
         <span class="ref">DriveCore.tick · BigMachineBlockEntity.controlRods</span>
@@ -347,7 +348,7 @@ backed-up flow = turbine intake ÷ steam per mB primary</pre>
         <span class="ref">steamGenerator · vessel() · TurbineControllerBlockEntity</span>
       </div>
     </div>
-    <p class="credit">Drive and fuel rod models and textures from <a href="https://www.curseforge.com/minecraft/mc-mods/sq-nuclear">SQ-Nuclear</a> by SideQuestChris (MIT). The containment shell is drawn to size, not from the mod's model. Read from the 0.99.3-beta.1 jar on 16 November 2026; nothing on this page has been checked in game yet. If your reactor doesn't match, <a href="https://github.com/MushroomMan321/moddecoded/issues/new?template=wrong-result.yml">say so</a>.</p>
+    <p class="credit">Drive and fuel rod models and textures from <a href="https://www.curseforge.com/minecraft/mc-mods/sq-nuclear">SQ-Nuclear</a> by SideQuestChris (MIT). The containment shell is drawn to size, not from the mod's model. Read from the 0.99.3-beta.1 jar on 16 November 2026 and updated for 0.99.6 on 12 December 2026; nothing on this page has been checked in game yet. If your reactor doesn't match, <a href="https://github.com/MushroomMan321/moddecoded/issues/new?template=wrong-result.yml">say so</a>.</p>
   </section>
   <footer>
     <p>Free and ad-free. If this calculator saved you some time, <a href="https://ko-fi.com/moddecoded">chip in to the Coke Zero fund</a>.</p>
