@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Mekanism Ore Processing Calculator</title>
-<meta name="description" content="Mekanism ore processing calculator for 2x, 3x, 4x and 5x: machines needed, FE/t, oxygen, hydrogen chloride and sulfuric acid, a 3D build with side config, each tier built on top of the last, and raw ore vs silk touch, from the Mekanism 10.7.19 source code with ATM10 presets.">
+<meta name="description" content="Mekanism ore processing calculator for 2x, 3x, 4x and 5x: machines needed, FE/t, oxygen, hydrogen chloride and sulfuric acid, a 3D build with side config you can download as a .nbt schematic or Building Gadgets template, each tier built on top of the last, and raw ore vs silk touch, from the Mekanism 10.7.19 source code with ATM10 presets.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=VT323&display=swap">
@@ -298,6 +298,16 @@ table.t small{color:var(--muted)}
         <div class="btns"><button class="btn" type="button" id="dLink">Copy link</button><button class="btn" type="button" id="dCopy">Copy design code</button></div>
         <p class="hint" id="dMsg" role="status">The link opens this exact line. Paste a design code above to load it.</p>
       </div>
+      <div class="box" id="export">
+        <h2>Build it in Minecraft</h2>
+        <div class="row"><label for="xVer">Minecraft</label><select id="xVer" aria-label="Minecraft version"></select><span></span></div>
+        <div class="btns"><button class="btn" type="button" id="xGo">Download .nbt schematic</button><button class="btn" type="button" id="xBg">Download Building Gadgets .json</button><button class="btn" type="button" id="xBgCopy">Copy for Building Gadgets</button></div>
+        <p class="hint" id="xHint"></p>
+        <p class="hint">The file has the blocks, not their settings: add the upgrades from the machine cards, set each machine's sides as the <b>Sides</b> view shows (with auto-eject on), put the first transporter on Pull, and set up the gas plant as the build guide says.</p>
+        <p class="hint">Put the file in <code>.minecraft/schematics</code> to load it with Create's Schematic Table or Litematica, or in <code>saves/&lt;world&gt;/generated/minecraft/structures</code> to load it with a structure block.</p>
+        <p class="hint"><b>Building Gadgets 2:</b> click <b>Copy for Building Gadgets</b> (or open the .json and copy all of it). In a Template Manager, put your Copy-Paste Gadget in the top slot and paper or a template in the bottom one, click <b>Paste</b>, then <b>Load</b> to put it on the gadget.</p>
+        <p class="hint" id="xBgMsg" role="status"></p>
+      </div>
     </section>
   </div>
 
@@ -425,6 +435,7 @@ power: machine usage × busy slots</pre>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="/data/packs.js"></script>
 <script src="/data/share.js"></script>
+<script src="/data/schematic.js?v=bg2"></script>
 <script>
 (() => {
 "use strict";
@@ -1312,6 +1323,38 @@ const share=mdShare({prefix:"mdo1", isPreset:k=>!!PRESETS[k], encode:encodeDesig
   apply:d=>{ Object.assign(state,d); update(); }, onPreset:k=>{ if(k!==cfgPreset) usePreset(k); }});
 if(share.atLoad.preset){ cfgPreset=share.atLoad.preset; cfg={...PRESETS[cfgPreset]}; }
 
+/* ================= schematic export (/data/schematic.js writes the .nbt and the Building Gadgets 2 template) ================= */
+// The whole line as the 3D view lays it out, without its 48-machine cap and whatever build guide step is showing; the Cables
+// and Gas plant buttons decide whether those go in. Machines face south, as in the 3D view. Upgrades, side config and
+// transporter modes are block entity data, so the file leaves them to the player.
+function exportCells(){ const out=[]; for(const c of layout(lastModel).C.values()) if(show(c)) out.push(c); return out; }
+function cellState(c){
+  if(c.k==="chest") return {Name:"minecraft:chest",Properties:{facing:"south"}};
+  if(c.k==="t") return {Name:`mekanism:${TIER_NAMES[c.tier].toLowerCase()}_${TBOM[c.tt]}`};
+  const m=MACH[baseOf(c.role)];
+  return {Name:"mekanism:"+(c.fac&&m.fac?`${FAC[c.fac].key}_${m.fac}_factory`:m.bom),Properties:{facing:"south"}};
+}
+function buildStructure(dataVersion){
+  const cells=exportCells(), lo=[0,1,2].map(i=>Math.min(...cells.map(c=>[c.x,c.y,c.z][i]))), hi=[0,1,2].map(i=>Math.max(...cells.map(c=>[c.x,c.y,c.z][i])));
+  const palette=[], pidx={}, pal=st=>{ const k=JSON.stringify(st); return pidx[k]??(pidx[k]=palette.push(st)-1); };
+  const blocks=cells.map(c=>({pos:[c.x-lo[0],c.y-lo[1],c.z-lo[2]],state:pal(cellState(c))}));
+  return {DataVersion:dataVersion,size:hi.map((v,i)=>v-lo[i]+1),palette,blocks,entities:[]};
+}
+const exportName=()=>`mekanism-ore-processing-${lastModel.t}x-${METALS[state.metal].id}`;
+function renderExport(){
+  bgRender();
+  $("xGo").disabled=!mdSchematic.canGzip;
+  if(!mdSchematic.canGzip){ $("xHint").textContent="This browser can't compress files. Try a current Chrome, Firefox, Edge or Safari."; return; }
+  const cells=exportCells(), n=k=>cells.filter(c=>c.k===k).length, S=buildStructure(0).size;
+  const out=[!view3.support&&"the gas plant",!view3.cables&&"the power cables"].filter(Boolean);
+  $("xHint").textContent=`Contains the whole ${lastModel.t}x line, ${S[0]}×${S[1]}×${S[2]} blocks: ${pl(n("m"),"machine")}, ${pl(n("t"),"pipe, tube and cable","pipes, tubes and cables")} and ${pl(n("chest"),"chest")}.`
+    +(out.length?` Leaves out ${out.join(" and ")} (turned off above the 3D view).`:"");
+}
+async function downloadNbt(){ const [ver,dv]=mdSchematic.dataVersion($("xVer")); await mdSchematic.download(buildStructure(dv),`${exportName()}-mc${ver}.nbt`); }
+mdSchematic.versionPicker($("xVer"),"mek-ore-mc");
+$("xGo").onclick=()=>downloadNbt().catch(()=>{ $("xHint").textContent="Couldn't build the file. Reload the page and try again."; });
+const bgRender=mdSchematic.bgButtons({ver:$("xVer"), build:()=>buildStructure(mdSchematic.dataVersion($("xVer"))[1]), name:()=>exportName()+"-building-gadgets"});
+
 /* ================= update ================= */
 let lastModel=null;
 function update(){
@@ -1321,7 +1364,7 @@ function update(){
   renderCfg(); syncInputs(Mo); renderCards(Mo); renderGasCards(Mo); renderResults(Mo);
   let shown=Mo, prev=null;
   if(view3.guide){ const steps=stepModels(); view3.step=Math.min(view3.step,steps.length-1); shown=steps[view3.step]; prev=view3.step?steps[view3.step-1]:null; renderResultsHud(shown); }
-  rebuild3D(shown,prev); renderLegend(); renderGuide(); renderCurve(Mo); renderTiers(Mo); renderRaw(Mo); renderMaterials(); share.render();
+  rebuild3D(shown,prev); renderLegend(); renderGuide(); renderCurve(Mo); renderTiers(Mo); renderRaw(Mo); renderMaterials(); renderExport(); share.render();
 }
 function renderResultsHud(Mo){ const met=METALS[state.metal];
   $("hudMain").innerHTML=`${big(Mo.ingots*3600)} <small>${met.name.toLowerCase()} ingots/hour</small>`;
