@@ -1,4 +1,5 @@
-/* SQ-Nuclear 0.99.6-beta.1 (read from 0.99.3, updated for the 0.99.5 core changes): the fuel rod drive (pressurized water reactor) and its steam line, steady state.
+/* SQ-Nuclear 0.99.8 (read from 0.99.3, updated for the 0.99.5 core changes and the 0.99.7/0.99.8 turbine, drive outlet
+   and dryer changes): the fuel rod drive (pressurized water reactor) and its steam line, steady state.
    Read from the decompiled jar: machine/big/DriveCore, CoreChemistry, BigMachineBlockEntity.vessel() / controlRods() /
    steamGenerator(), turbine/TurbineControllerBlockEntity, reactor/FuelRodBlock(Entity), reactor/PartStages and
    data/nuclearsq/cooling_values.json. NOT YET CHECKED IN GAME: every number lives in SQN_C below so a rig check can
@@ -25,7 +26,7 @@ const C = {
   meltdownTicks: 250,       // at 100 % this long = explosion (12.5 s); cancelled below 90 %
   redZone: 800, recover: 600,
   drivePower: 60,           // FE/t
-  drivePort: 5120,          // primary port rate, mB/t
+  // 0.99.8: the drive pushes hot primary water out with no rate cap (pushOutputs), so its 5,120 mB/t port rate no longer limits the flow
   // moderator and cooler items in the drive controller (cooling_values.json parts, PartStages)
   moderators: [ // [name, power x, heat x]
     ["None", 1, 1], ["Coal", 1.25, 1.2], ["Carbon", 1.5, 1.4], ["Obsidian", 2, 2.2], ["Fluorite", 3, 3.6], ["Heavy water", 4, 4.2]],
@@ -45,10 +46,10 @@ const C = {
   eccPower: 360,                             // emergency cooling unit: 0.99.5+ runs whenever powered, so always drawn
   // steam line (cooling_values.json)
   lineIn: 1280,                              // separator, dryer, reheater: mB/t in each
-  separator: 0.9, dryer: 0.975, reheater: 0.8,
+  separator: 0.9, dryer: 0.975, reheater: 0.8,   // 0.99.5+: a dryer fed steam that is already dry passes it 1:1 (work())
   feedHeaterFeed: 640, feedHeaterExhaust: 320,
   // turbine (TurbineControllerBlockEntity, PartStages translators)
-  turbineMb: 400, feSteam: 256, feSuper: 384, turbinePush: 160000, turbineTank: 640000,
+  turbineMb: 1000, feSteam: 256, feSuper: 384, turbinePush: 400000, turbineTank: 640000,   // 0.99.7+: 1,000 mB/t (was 400), pushes 400,000 FE/t
   translators: [ // [name, FE %, flow %]
     ["None", 100, 100], ["Basic", 100, 100], ["Brass", 110, 150], ["Composite", 125, 200], ["Glowstone", 150, 300]],
   // balance of plant (cooling_values.json)
@@ -92,16 +93,17 @@ function steady(d, remaining){
   want*=modP*chem;
   const W=C.vesselFlow*modP;
   const pumpFlow=d.pumps*C.pumpFlow+d.hpPumps*C.hpPumpFlow;
-  const supply=Math.min(pumpFlow,C.drivePort), sgCap=C.sgPrimary*d.sg;
+  const supply=pumpFlow, sgCap=C.sgPrimary*d.sg;
   const flow=Math.max(0,Math.min(want,supply,sgCap));
-  // what holds the flow back: the drive's own port caps it whatever the pumps; ties name every limit
-  const limits=want<=0||flow>=want?[]:[pumpFlow<C.drivePort&&pumpFlow<=flow?"pumps":null,C.drivePort<=flow&&pumpFlow>=C.drivePort?"port":null,sgCap<=flow?"sg":null].filter(Boolean);
+  // what holds the flow back; ties name every limit
+  const limits=want<=0||flow>=want?[]:[pumpFlow<=flow?"pumps":null,sgCap<=flow?"sg":null].filter(Boolean);
   const limit=limits[0]||"none";
   const r=core(want,flow,W,modP,modH,coolerAdd,moxShare,d);
   // steam line
   const pre=d.preheat?1+C.preheatBonus:1;
   const wet=Math.min(flow*pre/2,C.sgWet*d.sg);
-  const lineK=LINES[d.line]==="separator"?C.separator:LINES[d.line]==="both"?C.separator*C.dryer:C.dryer;
+  // separator -> dryer: the dryer gets dry steam and passes it 1:1, so the chain keeps the separator's share
+  const lineK=LINES[d.line]==="dryer"?C.dryer:C.separator;
   let steam=wet*lineK; if(d.reheat) steam*=C.reheater;
   const [, fePct, flowPct]=C.translators[d.translator];
   const cap=C.turbineMb*flowPct/100*d.turbines;
@@ -214,7 +216,7 @@ function plant(d,s){
 function researchRun(o){
   const tier=o.tier||1, rods=o.rods??9, level=o.rod_level??15, mox=!!o.mox;
   const d={shafts:Array.from({length:9},(_,i)=>({state:i<rods?"locked":"empty",casings:Array.from({length:4},()=>({tier,mox,charge:100}))})),
-    rod:level,moderator:o.mod||0,cooler:o.cooler||0,pumps:0,hpPumps:2,sg:o.sg||1,line:o.dryer||"dryer",reheat:!!o.reheat,preheat:!!o.preheat,
+    rod:level,moderator:o.mod||0,cooler:o.cooler||0,pumps:0,hpPumps:o.hp??2,sg:o.sg||1,line:o.dryer||"dryer",reheat:!!o.reheat,preheat:!!o.preheat,
     turbines:o.turbines||1,translator:o.translator||0,boron:0,xenon:0,deposits:0,containment:false};
   const s=steady(d);
   // reactor_model.py's rod life: a full rod at this depth and moderator, flow shortfall ignored

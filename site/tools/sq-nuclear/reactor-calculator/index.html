@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>SQ-Nuclear Reactor Calculator</title>
-<meta name="description" content="SQ-Nuclear fuel rod drive planner: load nine shafts with tier 1-4 or MOX fuel rods, set the rod step, moderator, cooler, pumps, steam line and turbines, and see the water flow, heat vs cooling, time to meltdown, steam, FE/t fresh and over the rods' life, recombiners and xenon filters, from the SQ-Nuclear 0.99.6-beta.1 code.">
+<meta name="description" content="SQ-Nuclear fuel rod drive planner: load nine shafts with tier 1-4 or MOX fuel rods, set the rod step, moderator, cooler, pumps, steam line and turbines, and see the water flow, heat vs cooling, time to meltdown, steam, FE/t fresh and over the rods' life, recombiners and xenon filters, from the SQ-Nuclear 0.99.8 code.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=VT323&display=swap">
@@ -157,10 +157,10 @@ details.more summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Mod Decoded</a> / SQ-Nuclear / Reactor Calculator</nav>
   <header class="top">
     <h1>SQ-Nuclear <span class="y">Reactor Calculator</span></h1>
-    <span class="src">Formulas from the <a href="https://www.curseforge.com/minecraft/mc-mods/sq-nuclear">SQ-Nuclear 0.99.6-beta.1</a> jar · NeoForge 1.21.1</span>
+    <span class="src">Formulas from the <a href="https://www.curseforge.com/minecraft/mc-mods/sq-nuclear">SQ-Nuclear 0.99.8</a> jar · NeoForge 1.21.1</span>
   </header>
   <p class="lede">Load the fuel rod drive's nine shafts, set the rod step, the moderator and cooler, and the primary loop and steam line around it. See how much water the core wants and gets, whether its heat stays at 0 or runs to a <b>meltdown</b>, the steam and <b>FE/t</b> fresh and over the rods' life, and the <b>recombiners</b> and <b>xenon filters</b> it needs.</p>
-  <p class="unverified" role="note"><span aria-hidden="true">⚠</span><span><b>From the mod's code, not yet verified in game.</b> Every number here is read from the decompiled 0.99.6-beta.1 jar and its data files. We haven't built these reactors in a world yet. If yours doesn't match, <a href="https://github.com/MushroomMan321/moddecoded/issues/new?template=wrong-result.yml" style="color:#F2E36A">say so</a>.</span></p>
+  <p class="unverified" role="note"><span aria-hidden="true">⚠</span><span><b>From the mod's code, not yet verified in game.</b> Every number here is read from the decompiled 0.99.8 jar and its data files. We haven't built these reactors in a world yet. If yours doesn't match, <a href="https://github.com/MushroomMan321/moddecoded/issues/new?template=wrong-result.yml" style="color:#F2E36A">say so</a>.</span></p>
 
   <div class="grid">
     <section class="stage" aria-label="Fuel rod drive">
@@ -242,7 +242,7 @@ details.more summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-
       <div class="sect">
         <h2>Turbines</h2>
         <div class="fields">
-          <label for="nTurb">Steam turbines <small>400 mB/t each before the translator</small></label><input class="num" id="nTurb" type="number" min="0" max="12" step="1">
+          <label for="nTurb">Steam turbines <small>1,000 mB/t each before the translator</small></label><input class="num" id="nTurb" type="number" min="0" max="12" step="1">
         </div>
         <h3 class="sub">Translator in each turbine</h3>
         <div class="seg g g4" id="sTr" role="group" aria-label="Translator"></div>
@@ -299,10 +299,11 @@ heat += (gain − cool) × 0.8 per tick, to 1,000</pre>
       </div>
       <div class="fact">
         <h3>Better rods make more steam, not more heat</h3>
-        <p>Insertion is capped at 1 and the flow cooling is normalised the same way, so tier 4 rods heat the core like tier 1 rods, as long as the pumps and steam generators move all the water they want. Water they can't move is what kills an overdriven core.</p>
+        <p>Insertion is capped at 1 and the flow cooling is normalised the same way, so tier 4 rods heat the core like tier 1 rods, as long as the pumps and steam generators move all the water they want. Water they can't move is what kills an overdriven core. Since 0.99.8 the drive's own outlet has no limit, so enough pumps and generators can feed even nine full tier 4 rods.</p>
 <pre>9 × T1 full:  want   640, heat 0.70 vs 0.84
-9 × T4 full:  want 8,000, the drive moves 5,120
+9 × T4 full:  want 8,000; 2 generators move 5,120
               heat 1.28 vs 0.61: meltdown
+  with 4 generators + 2 HP pumps: 0.70 vs 0.84
 9 × T4 at 9:  want 4,800, heat 0.70 vs 0.84</pre>
         <span class="ref">DriveCore.tick</span>
       </div>
@@ -316,10 +317,10 @@ rod  = 4 × 14,400 = 57,600 charge</pre>
       </div>
       <div class="fact">
         <h3>Steam line and turbine</h3>
-        <p>Two mB of hot primary water make one of wet steam (15 % more with preheated feedwater). A dryer keeps 97.5 % of it, a separator 90 %, a reheater turns 80 % into superheated steam worth half as much again. A turbine takes 400 mB/t; translators raise both its flow and its FE per mB.</p>
+        <p>Two mB of hot primary water make one of wet steam (15 % more with preheated feedwater). A dryer keeps 97.5 % of it, a separator 90 %, a reheater turns 80 % into superheated steam worth half as much again. A turbine takes 1,000 mB/t (400 before 0.99.7); translators raise both its flow and its FE per mB.</p>
 <pre>wet   = flow ÷ 2 (× 1.15), ≤ 1,280 per generator
 FE/mB = 256 steam, 384 superheated
-turbine = 400 mB/t × flow % × FE %
+turbine = 1,000 mB/t × flow % × FE %
   Brass 150/110 · Composite 200/125 · Glowstone 300/150</pre>
         <span class="ref">steamGenerator · TurbineControllerBlockEntity</span>
       </div>
@@ -334,11 +335,11 @@ filter 600 FE/t, carbon filter lasts 20 min</pre>
       </div>
       <div class="fact">
         <h3>Where the guide and the code disagree</h3>
-        <p>The Compendium chains a separator into a dryer, but the dryer's input only takes wet steam and the separator puts out dry steam, so that chain may not connect; either one alone makes turbine-ready steam. It also says a drive takes at most 2,560 mB/t; in code that's one steam generator's limit, and the drive's own ports take 5,120.</p>
-<pre>dryer accepts(): wet steam only
-drive primary ports: 5,120 mB/t
-steam generator primary in: 2,560 mB/t</pre>
-        <span class="ref">BigMachineBlockEntity.accepts · cooling_values.json</span>
+        <p>The Compendium chains a separator into a dryer and says the dryer turns 40 steam into 39. In code a dryer that gets steam which is already dry passes it on 1:1, so that chain keeps the separator's 90 %. A dryer alone keeps 97.5 % of the wet steam, with one machine less.</p>
+<pre>separator → dryer: 90 % (steam in = steam out)
+separator alone:   90 %
+dryer alone:       97.5 %</pre>
+        <span class="ref">BigMachineBlockEntity.work · accepts · cooling_values.json</span>
       </div>
       <div class="fact">
         <h3>When the turbines can't keep up</h3>
@@ -348,7 +349,7 @@ backed-up flow = turbine intake ÷ steam per mB primary</pre>
         <span class="ref">steamGenerator · vessel() · TurbineControllerBlockEntity</span>
       </div>
     </div>
-    <p class="credit">Drive and fuel rod models and textures from <a href="https://www.curseforge.com/minecraft/mc-mods/sq-nuclear">SQ-Nuclear</a> by SideQuestChris (MIT). The containment shell is drawn to size, not from the mod's model. Read from the 0.99.3-beta.1 jar on 16 November 2026 and updated for 0.99.6 on 12 December 2026; nothing on this page has been checked in game yet. If your reactor doesn't match, <a href="https://github.com/MushroomMan321/moddecoded/issues/new?template=wrong-result.yml">say so</a>.</p>
+    <p class="credit">Drive and fuel rod models and textures from <a href="https://www.curseforge.com/minecraft/mc-mods/sq-nuclear">SQ-Nuclear</a> by SideQuestChris (MIT). The containment shell is drawn to size, not from the mod's model. Read from the 0.99.3-beta.1 jar on 16 November 2026, updated for 0.99.6 on 12 December 2026 and for 0.99.8 on 13 December 2026; nothing on this page has been checked in game yet. If your reactor doesn't match, <a href="https://github.com/MushroomMan321/moddecoded/issues/new?template=wrong-result.yml">say so</a>.</p>
   </section>
   <footer>
     <p>Free and ad-free. If this calculator saved you some time, <a href="https://ko-fi.com/moddecoded">chip in to the Coke Zero fund</a>.</p>
@@ -357,8 +358,8 @@ backed-up flow = turbine intake ÷ steam per mB primary</pre>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-<script src="reactor-model.js"></script>
-<script src="drive-model.js"></script>
+<script src="reactor-model.js?v=0998"></script>
+<script src="drive-model.js?v=0998"></script>
 <script src="/data/share.js"></script>
 <script>
 (() => {
@@ -384,13 +385,14 @@ const clone=d=>JSON.parse(JSON.stringify(d));
 let state=clone(DEFAULT);
 const brush={tier:1,mox:false,charge:100};
 
-// [label, sub, design changes]. All but the last are rows of the research model's table, which the page reproduces.
+// [label, sub, design changes]. Rows of the research model's table (or close to one), which the page reproduces.
 const EXAMPLES=[
   ["Starter","9 × T1, 1 pump, 1 generator, dryer, 1 turbine",{}],
   ["Starter, tuned","+ reheater, feedwater heater, Glowstone translator",{reheat:true,preheat:true,translator:4}],
-  ["Obsidian + heat exchanger","9 × T1, 1 pump, 1 generator, 2 turbines",{moderator:3,cooler:1,turbines:2}],
-  ["Tier 4, full in","9 × T4 at step 15: wants 8,000 mB/t",{tier:4,sg:2,pumps:0,hpPumps:1,turbines:2,translator:4,reheat:true}],
-  ["Tier 4 at step 9","2 generators, reheater, 2 Glowstone turbines",{tier:4,rod:9,sg:2,pumps:0,hpPumps:1,reheat:true,turbines:2,translator:4}],
+  ["Obsidian + heat exchanger","9 × T1, 1 pump, 1 generator, 1 turbine",{moderator:3,cooler:1}],
+  ["Tier 4, short of water","9 × T4 at step 15 want 8,000 mB/t; 2 generators move 5,120",{tier:4,sg:2,pumps:0,hpPumps:1,turbines:1,translator:4,reheat:true}],
+  ["Tier 4, full in","4 generators, 2 high-pressure pumps, reheater, 2 Glowstone turbines",{tier:4,sg:4,pumps:0,hpPumps:2,reheat:true,turbines:2,translator:4}],
+  ["Tier 4 at step 9","2 generators, reheater, 1 Glowstone turbine",{tier:4,rod:9,sg:2,pumps:0,hpPumps:1,reheat:true,turbines:1,translator:4}],
 ];
 function loadExample(ch){ const d=clone(DEFAULT); const {tier,...rest}=ch; if(tier) d.shafts=Array.from({length:9},()=>shaft(tier)); Object.assign(d,rest); state=d; update(); }
 
@@ -438,7 +440,7 @@ const pressSeg=el=>{ for(const b of el.children) b.setAttribute("aria-pressed",S
 segButtons($("bTier"),TIERS.map(([t,n],i)=>[i+1,`<span class="sw" style="background:var(--t${i+1})"></span>${t}`,n]),()=>brush.tier,v=>brush.tier=+v);
 segButtons($("sMod"),C.moderators.map(([n,p,h],i)=>[i,n,i?`×${p} flow · ×${h} heat`:""]),()=>state.moderator,v=>state.moderator=+v);
 segButtons($("sCool"),C.coolers.map(([n,a],i)=>[i,n,i?`+${a} cooling`:""]),()=>state.cooler,v=>state.cooler=+v);
-segButtons($("sLine"),Object.entries(LINE_NAMES).map(([k,n])=>[k,n,{dryer:"97.5 % kept",separator:"90 % kept",both:"the guide's chain"}[k]]),()=>state.line,v=>state.line=v);
+segButtons($("sLine"),Object.entries(LINE_NAMES).map(([k,n])=>[k,n,{dryer:"97.5 % kept",separator:"90 % kept",both:"90 % kept"}[k]]),()=>state.line,v=>state.line=v);
 segButtons($("sTr"),TR_SHOWN.map(i=>{ const [n,fe,fl]=C.translators[i]; return [i,i?n:"None",i?`${fl}% flow · ${fe}% FE`:"or Basic"]; }),()=>state.translator,v=>state.translator=+v);
 $("bMox").onclick=()=>{ brush.mox=!brush.mox; update(); };
 $("bCharge").onchange=e=>{ brush.charge=Math.max(0,Math.min(100,Math.round(+e.target.value||0))); update(); };
@@ -477,7 +479,7 @@ function renderResults(){
   const st=status(), net=S.fe-P.baseLoad;
   $("hudMain").innerHTML=`${kfe(S.fe)} <small>FE/t fresh</small>`;
   $("hudStatus").textContent=st.text; $("hudStatus").className="status "+st.cls; $("hudSub").textContent=st.sub;
-  const LIM={pumps:"the pumps",port:"the drive's primary port (5,120 mB/t)",sg:"the steam generators"};
+  const LIM={pumps:"the pumps",sg:"the steam generators"};
   const lim=S.limits.map(k=>LIM[k]).join(" and ");
   const cells=[];
   const cell=(k,v,s,cls="")=>cells.push(`<div class="cell ${cls}"><span class="k">${k}</span><span class="v">${v}</span>${s?`<span class="s">${s}</span>`:""}</div>`);
@@ -501,7 +503,7 @@ function renderResults(){
   if(state.xenon>=C.xenonStop) add("bad","At 100 % xenon the core is poisoned: no power until it decays under 60 %. A xenon filter speeds that up.");
   if(S.want>0&&!S.safe){
     const why=S.flow<S.want-1e-9?`it wants ${fmt(S.want)} mB/t but only ${fmt(S.flow)} can move (${lim}), and every missing mB adds heat`:`the moderator's heat (×${C.moderators[state.moderator][2]}) outruns the flow cooling`;
-    const fix=S.limits.includes("port")?"The drive's port can't take more, so lower the rod step until it wants 5,120 mB/t or less.":`Add ${S.limits.map(k=>k==="sg"?"steam generators":"pumps").join(" and ")}, or lower the rod step.`;
+    const fix=`Add ${S.limits.map(k=>k==="sg"?"steam generators":"pumps").join(" and ")}, or lower the rod step.`;
     add("bad",`Meltdown: ${why}. Heat reaches 100 % in ${dur(S.toFull)}; 12.5 s later the drive explodes. ${S.flow<S.want-1e-9?fix:"Fit a stronger cooler or a weaker moderator."}`);
   }
   if(B&&S.safe){
@@ -510,7 +512,7 @@ function renderResults(){
     else add("warn",`The turbines take ${t}; the rest backs up. The core stays safe even then (${fmt(B.gain,3)} vs ${fmt(B.cooling,3)}), but ${P.turbinesFor} turbine${P.turbinesFor===1?"":"s"} would turn all of it into power.`);
   }
   if(S.want>0&&S.safe&&S.limit!=="none") add("warn",`The core wants ${fmt(S.want)} mB/t and gets ${fmt(S.flow)} (${lim}). It's still safe, but rods burn slower than they could.`);
-  if(state.line==="both") add("warn","The Compendium chains a separator into a dryer, but in code the dryer only accepts wet steam and the separator puts out dry steam, so this chain may not connect. Use one or the other.");
+  if(state.line==="both") add("warn","A dryer after a separator adds nothing: in code it passes steam that's already dry 1:1, so this chain keeps the separator's 90 %. A dryer alone keeps 97.5 %.");
   const unl=state.shafts.filter(s=>s.state==="unlocked").length;
   if(unl) add("",`${unl} rod${unl>1?"s are":" is"} unlocked: ${unl>1?"they stay":"it stays"} up and ${unl>1?"make":"makes"} nothing. Only rods the clamp has locked follow the rod step.`);
   if(S.want>0&&S.moxShare>0) add("",`MOX: ×1.3 output, ×${fmt(1+(C.moxHeat-1)*S.moxShare,3)} heat and ×${fmt(1+(C.moxXenon-1)*S.moxShare,2)} xenon for this core.`);
@@ -536,7 +538,7 @@ function renderResults(){
 
 /* ================= 3D: the mod's drive model and fuel rods ================= */
 const M=window.SQN_MODEL, view=$("view"), reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
-let renderer, scene, camera, root, rodGroup, shell, glowMat, towerMat, cageMat, towerMesh, cageMesh, xray=true, showShell=false;
+let renderer, scene, camera, root, rodGroup, shell, glowMat, vesselMat, headMat, vesselMesh, headMesh, xray=true, showShell=false;
 const HEAD_OUT=10, TRAVEL=5, BASE_Y=4;   // rod head height above the controller level when placed; RodShaft travel = head − 5
 const casingMeshes=[], hits=[];
 const hover={i:-1,k:-1};
@@ -556,13 +558,14 @@ function initGL(){
   scene.add(new THREE.HemisphereLight(0xE4EEFF,0x2E2A22,1.1)); const sun=new THREE.DirectionalLight(0xffffff,0.8); sun.position.set(-9,16,-7); scene.add(sun);
   root=new THREE.Group(); scene.add(root);
   TEX={drive:tex(M.tex.drive),glow:tex(M.tex.driveGlow),rod:M.tex.rod.map(u=>tex(u)),rodGlow:tex(M.tex.rodGlow)};
-  GEO={tower:geometry(M.tower),cage:geometry(M.cage),block:M.rodBlock.map(geometry),head:M.rodHead.map(geometry),glow:geometry(M.rodGlow)};
-  towerMat=new THREE.MeshLambertMaterial({map:TEX.drive,side:THREE.DoubleSide});
-  cageMat=new THREE.MeshLambertMaterial({map:TEX.drive,side:THREE.DoubleSide});
-  towerMesh=new THREE.Mesh(GEO.tower,towerMat); cageMesh=new THREE.Mesh(GEO.cage,cageMat); towerMesh.renderOrder=cageMesh.renderOrder=2;
-  root.add(towerMesh,cageMesh);
+  GEO={vessel:geometry(M.vessel),driveHead:geometry(M.head),drive:geometry(M.vessel.concat(M.head)),block:M.rodBlock.map(geometry),head:M.rodHead.map(geometry),glow:geometry(M.rodGlow)};
+  // the mod's model has two parts since 0.99.8: the pressure vessel below and the rod drive (head) on top
+  vesselMat=new THREE.MeshLambertMaterial({map:TEX.drive,side:THREE.DoubleSide});
+  headMat=new THREE.MeshLambertMaterial({map:TEX.drive,side:THREE.DoubleSide});
+  vesselMesh=new THREE.Mesh(GEO.vessel,vesselMat); headMesh=new THREE.Mesh(GEO.driveHead,headMat); vesselMesh.renderOrder=headMesh.renderOrder=2;
+  root.add(vesselMesh,headMesh);
   glowMat=new THREE.MeshBasicMaterial({map:TEX.glow,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1});
-  const gm=new THREE.Mesh(GEO.tower,glowMat); gm.renderOrder=3; root.add(gm); glowMat.userData.mesh=gm;
+  const gm=new THREE.Mesh(GEO.drive,glowMat); gm.renderOrder=3; root.add(gm); glowMat.userData.mesh=gm;
   // rod glow: the mod draws it with four brightness steps, the cladding's CHARGE property (remaining × 4 ÷ 14,400, rounded up)
   glowMats=[1,2,3,4].map(q=>new THREE.MeshBasicMaterial({map:TEX.rodGlow,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:q/4,side:THREE.DoubleSide}));
   rodGroup=new THREE.Group(); root.add(rodGroup);
@@ -614,7 +617,7 @@ function rebuildRods(){
   if(glowMat){ glowMat.userData.mesh.visible=!!S&&S.want>0; glowMat.color.set(S&&S.want>0&&!S.safe?0xFF5040:0xFFFFFF); }
 }
 function setXray(on){ xray=on; $("tXray").setAttribute("aria-pressed",on);
-  for(const m of [towerMat,cageMat]){ m.transparent=on; m.opacity=on?(m===towerMat?0.14:0.24):1; m.depthWrite=!on; m.needsUpdate=true; } }
+  for(const m of [vesselMat,headMat]){ m.transparent=on; m.opacity=on?(m===vesselMat?0.14:0.24):1; m.depthWrite=!on; m.needsUpdate=true; } }
 function resize(){ if(!renderer) return; const r=view.getBoundingClientRect(); renderer.setSize(r.width,r.height,false); camera.aspect=r.width/Math.max(1,r.height); camera.updateProjectionMatrix(); }
 // Orbit camera, as on the other calculators: left-drag rotates; right/middle/Shift-drag or two fingers pan; wheel or pinch zooms.
 // theta π puts the camera on the north (-z) side, in front of the controller.
