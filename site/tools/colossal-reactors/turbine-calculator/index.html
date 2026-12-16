@@ -118,6 +118,8 @@ details.cfg summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-c
 .cfg-grid{display:grid;grid-template-columns:minmax(0,1fr) 90px;gap:6px 10px;align-items:center;margin-top:10px}
 .cfg-grid label{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);overflow-wrap:anywhere}
 .cfg-grid h3{grid-column:1/-1;font:600 12.5px var(--font-body);color:var(--ink);margin:8px 0 0}
+#export select{font:600 13px var(--font-body);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;max-width:100%}
+#export select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .from-reactor{font-size:13px;color:var(--ink);background:var(--accent-soft);border:1px solid var(--accent);border-radius:5px;padding:6px 10px;margin:0}
 .from-reactor a{color:var(--accent-ink)}
 .picks{display:flex;flex-direction:column;gap:8px}
@@ -317,6 +319,14 @@ details.cfg summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-c
         <p class="hint" id="dMsg" role="status">The link opens this exact turbine. Paste a design code above to load it.</p>
         <p class="hint" id="dBuilder"></p>
       </div>
+      <div class="box" id="export">
+        <h2>Build it in Minecraft</h2>
+        <div class="row"><label for="xWhat">Include</label><select id="xWhat"><option value="all">Builder's blocks, controller and ports</option><option value="b">Only what the Turbine Builder places</option></select><span></span></div>
+        <div class="btns"><button class="btn" type="button" id="xBg">Download Building Gadgets .json</button><button class="btn" type="button" id="xBgCopy">Copy for Building Gadgets</button></div>
+        <p class="hint" id="xHint"></p>
+        <p class="hint"><b>Building Gadgets 2:</b> click <b>Copy for Building Gadgets</b> (or open the .json and copy all of it). In a Template Manager, put your Copy-Paste Gadget in the top slot and paper or a template in the bottom one, click <b>Paste</b>, then <b>Load</b> to put it on the gadget. Made for Building Gadgets 2 on Minecraft 26.1.2 (FTB Evolution 2). Turbine Blades are placed as blocks, so carry them like any other block. A template holds no block data, so set each Resource Port to Insert or Extract once it's placed.</p>
+        <p class="hint" id="xBgMsg" role="status"></p>
+      </div>
     </section>
   </div>
 
@@ -400,6 +410,8 @@ count % 4 == 0  for every rod</pre>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="/data/packs.js"></script>
 <script src="/data/share.js"></script>
+<script src="/data/schematic.js?v=crbg2"></script>
+<script src="/data/colossal-build.js?v=crbg2"></script>
 <script>
 (() => {
 "use strict";
@@ -1136,9 +1148,38 @@ function renderGuide(){
 function setGuide(on){ guide.on=on; $("tGuide").setAttribute("aria-pressed",on); $("guide").hidden=!on; $("layerbar").hidden=!on; document.querySelector(".stage").classList.toggle("guiding",on);
   if(on){ guide.layer=1; renderGuide(); orbit.goal={...(orbit.goal||{}),phi:0.8}; } else if(orbit.goal) delete orbit.goal.phi; }
 
+/* Building Gadgets 2 template: /data/colossal-build.js lays out what the Turbine Builder places for this design's code,
+   /data/schematic.js writes it. The Builder's blades (bladeLayer in Builder mode), not the hand-placed ones the page
+   counts; it takes at most 32 coil layers (TurbineBuilderBlockEntity.setCoilLayerCount) and fills the whole coil zone;
+   its floor, roof and the outside ring at the deck are casing, where the 3D view shows glass. */
+const BUILDER_MAX_COIL_LAYERS=32;
+let bgDesign=null;
+function builderDesign(){
+  const ms=modelState({...state,coilLayers:Math.min(BUILDER_MAX_COIL_LAYERS,state.coilLayers)}), B=simulate({...ms,coilFill:"full",builder:true},cfg);
+  return B.ok?{X:state.X,Y:state.Y,Z:state.Z,rods:B.rods,coil:state.coil,rodCoil:codeRodCoil(),blades:B.layers.map(L=>L.grid),B}:null;
+}
+const withExtras=()=>$("xWhat").value==="all";
+const bgRender=mdSchematic.bgButtons({ok:()=>!!bgDesign, name:()=>`colossal-turbine-${state.X}x${state.Z}x${state.Y}-building-gadgets`,
+  build:()=>mdColossal.turbine(bgDesign,withExtras())});
+function renderExport(){
+  bgDesign=builderDesign(); bgRender();
+  if(!bgDesign){ $("xHint").textContent="This casing has no room for a rotor, so there's nothing to export."; return; }
+  const B=bgDesign.B, rc=bgDesign.rodCoil, notes=[];
+  let t=`Contains the ${state.X}×${state.Z}×${state.Y} turbine as the Turbine Builder builds this design: casing on the edges, floor, roof and around the deck, glass on the rest of the walls, the deck with a Turbine Rod Controller over each rod, ${fmt(B.rods.length*B.rodLayers)} rods, ${fmt(B.validBlades)} blades`+
+    (state.coil==="air"&&(!rc||rc==="air")?"":` and the coil zone (${B.c} layer${B.c>1?"s":""})`);
+  t+=withExtras()?", plus a Power Port and two Resource Ports in the east wall and the Turbine Controller outside the south face, which the Builder leaves to you.":". The Turbine Controller and ports are yours to add.";
+  if(result&&result.ok&&B.validBlades!==result.validBlades) notes.push(`The blades are where the Builder puts them: ${fmt(B.validBlades)}, not the ${fmt(result.validBlades)} counted above for blades placed by hand.`);
+  if(state.coilLayers>BUILDER_MAX_COIL_LAYERS) notes.push(`The Turbine Builder takes at most ${BUILDER_MAX_COIL_LAYERS} coil layers, so this has ${B.c} and ${B.rodLayers} rod layers.`);
+  if(state.coilFill==="one"&&state.coil!=="air") notes.push("The Builder fills the whole coil zone, so the template does too.");
+  const other=[...new Set([state.coil,rc].filter(c=>c&&c!=="air"))].map(c=>[c,mdColossal.COIL_BLOCKS[c]]).filter(([,n])=>!/^minecraft:/.test(n));
+  if(other.length) notes.push(`Blocks from other mods are FTB Evolution 2's: ${other.map(([c,n])=>`${COIL[c].name} is ${n}`).join(", ")}.`);
+  $("xHint").textContent=[t,...notes].join(" ");
+}
+$("xWhat").onchange=renderExport;
+
 let timer=0;
 function schedule(){ clearTimeout(timer); timer=setTimeout(()=>{ rebuild3D(); renderGuide(); },30); share.render(); }
-function run(){ result=simulate(modelState(),cfg); if(result.ok) state.edLayer=Math.min(state.edLayer,result.rodLayers-1); renderResults(result); drawCore(); renderLegend(); schedule(); }
+function run(){ result=simulate(modelState(),cfg); if(result.ok) state.edLayer=Math.min(state.edLayer,result.rodLayers-1); renderResults(result); drawCore(); renderLegend(); renderExport(); schedule(); }
 function update(){ clampSize(); renderCfg(); syncInputs(); renderSlots(); run(); }
 
 /* wiring */
