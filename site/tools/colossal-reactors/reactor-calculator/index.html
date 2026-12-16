@@ -110,6 +110,7 @@ h2{font-family:var(--font-display);font-weight:400;font-size:24px;line-height:1;
 .hint a{color:var(--accent-ink)}
 .btn{font:600 13px var(--font-body);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:6px 10px;cursor:pointer}
 .btn:hover{border-color:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
 .btns{display:flex;flex-wrap:wrap;gap:8px}
 .cfg-hint{font-family:var(--font-mono);font-size:12.5px;color:var(--muted);margin:0}
 .cfg-hint b{color:var(--ink);font-weight:600}
@@ -119,8 +120,8 @@ details.cfg summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-c
 .cfg-grid h3{grid-column:1/-1;font:600 12.5px var(--font-body);color:var(--ink);margin:8px 0 0}
 .builder{display:flex;flex-direction:column;gap:8px;border:1px dashed var(--line);border-radius:6px;padding:10px}
 .builder h3{font-size:14px;margin:0}
-.builder select{font:600 13px var(--font-body);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px}
-.builder select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.builder select,#export select{font:600 13px var(--font-body);background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 8px;max-width:100%}
+.builder select:focus-visible,#export select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
 /* JEI palette: fixed Minecraft GUI look in both themes */
 .jei{background:#C6C6C6;border:2px solid;border-color:#FFFFFF #555555 #555555 #FFFFFF;box-shadow:0 0 0 2px #000;border-radius:3px;padding:8px;color:#3F3F3F;font-family:var(--font-display);display:flex;flex-direction:column;gap:8px}
@@ -299,6 +300,14 @@ details.cfg summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-c
         <p class="hint" id="dMsg" role="status">The link opens this exact reactor. Paste a design code above to load it.</p>
         <p class="hint">Colossal Reactors 2.5 or newer: put a Reactor Builder on its <b>Website</b> pattern and paste the code or link (Ctrl+V). It builds the casing, rods, rod controllers and every heat sink where it is here; the Reactor Controller and ports are yours to add. FTB Evolution 2 has it from pack 1.6.0.</p>
       </div>
+      <div class="box" id="export">
+        <h2>Build it in Minecraft</h2>
+        <div class="row"><label for="xWhat">Include</label><select id="xWhat"><option value="all">Builder's blocks, controller and ports</option><option value="b">Only what the Reactor Builder places</option></select><span></span></div>
+        <div class="btns"><button class="btn" type="button" id="xBg">Download Building Gadgets .json</button><button class="btn" type="button" id="xBgCopy">Copy for Building Gadgets</button></div>
+        <p class="hint" id="xHint"></p>
+        <p class="hint"><b>Building Gadgets 2:</b> click <b>Copy for Building Gadgets</b> (or open the .json and copy all of it). In a Template Manager, put your Copy-Paste Gadget in the top slot and paper or a template in the bottom one, click <b>Paste</b>, then <b>Load</b> to put it on the gadget. Made for Building Gadgets 2 on Minecraft 26.1.2 (FTB Evolution 2). Fluids come out of buckets or tanks in your inventory. A template holds no block data, so set each Resource Port to Insert or Extract once it's placed.</p>
+        <p class="hint" id="xBgMsg" role="status"></p>
+      </div>
     </section>
   </div>
 
@@ -371,6 +380,8 @@ k = 0.5 × (0.4 + 0.5 × 400/(n+400))</pre>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="/data/packs.js"></script>
 <script src="/data/share.js"></script>
+<script src="/data/schematic.js?v=crbg2"></script>
+<script src="/data/colossal-build.js?v=crbg2"></script>
 <script>
 (() => {
 "use strict";
@@ -918,9 +929,27 @@ function setGuide(on){ guide.on=on; $("tGuide").setAttribute("aria-pressed",on);
   if(on){ guide.layer=1; renderGuide(); orbit.goal={...(orbit.goal||{}),phi:0.8}; } else if(orbit.goal) delete orbit.goal.phi; }
 function stepLayer(d){ guide.layer+=d; renderGuide(); }
 
+/* Building Gadgets 2 template: /data/colossal-build.js lays out what the Reactor Builder places for this design's code,
+   /data/schematic.js writes it. The Builder makes the floor and roof casing, where the 3D view shows glass. */
+const withExtras=()=>$("xWhat").value==="all";
+const bgRender=mdSchematic.bgButtons({name:()=>`colossal-reactor-${state.X}x${state.Z}x${state.Y}-building-gadgets`,
+  build:()=>mdColossal.reactor({X:state.X,Y:state.Y,Z:state.Z,cells:state.cells,coolant:state.coolant},withExtras())});
+function renderExport(){
+  bgRender();
+  const used=new Set(state.cells), notes=[];
+  let t=`Contains the ${state.X}×${state.Z}×${state.Y} reactor as the Reactor Builder builds this design: casing on the edges, floor and roof, glass on the side walls, the rods with a Reactor Rod Controller over each column${[...used].some(c=>c!=="rod"&&c!=="air")?", and the heat sinks":""}`;
+  t+=withExtras()?`, plus ${state.coolant==="water"?"two Resource Ports":"a Power Port and two Resource Ports"} in the east wall and the Reactor Controller outside the south face, which the Builder leaves to you.`
+    :". The Reactor Controller and ports are yours to add.";
+  const other=[...used].map(id=>[id,mdColossal.SINK_BLOCKS[id]]).map(([id,b])=>[id,b&&(b.Name||b)]).filter(([,n])=>n&&!/^(minecraft|colossal_reactors):/.test(n));
+  if(other.length) notes.push(`Blocks from other mods are FTB Evolution 2's: ${other.map(([id,n])=>`${SINK[id].name} is ${n}`).join(", ")}.`);
+  if(used.has("peridot")) notes.push("Peridot cells are left empty: no block to name has the #c:storage_blocks/peridot tag.");
+  $("xHint").textContent=[t,...notes].join(" ");
+}
+$("xWhat").onchange=renderExport;
+
 let timer=0;
 function schedule(){ clearTimeout(timer); timer=setTimeout(run,30); share.render(); }
-function run(){ result=simulate(state,cfg); renderResults(result); rebuild3D(); renderGuide(); }
+function run(){ result=simulate(state,cfg); renderResults(result); rebuild3D(); renderGuide(); renderExport(); }
 function update(){ clampSize(); renderCfg(); syncInputs(); renderSlots(); drawCore(); renderLegend(); schedule(); }
 
 /* wiring */
