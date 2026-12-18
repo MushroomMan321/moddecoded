@@ -226,7 +226,7 @@ life += steps   // life over maxLife swaps in a depleted rod</pre>
         <h3>Steam needs 100 °C, CO2 and a thirsty tank</h3>
         <p>Steaming starts at 10,256 heat units — exactly 100 °C on the GUI scale — and needs CO2 in its 16,000 mB tank and room in the 8,000 mB steam tank. Full CO2 gives the full 187.5 mB/t per 100k heat above the threshold (25 × 7.5; it was 125 up to build X5687, and NTM: Final Edition still uses 125).</p>
 <pre>cycle = (int)((heat − 10256) / 100000
-        × min(CO2/14000, 1) × 25 × 5)</pre>
+        × min(CO2/14000, 1) × 25 × 7.5)</pre>
         <span class="ref">TileEntityReactorZirnox.generateSteam</span>
       </div>
       <div class="fact">
