@@ -184,11 +184,16 @@ window.MD_PACKS = [
     // coils (no flow entries) to the mod's own list, so 2.6's steam flow works there (crying obsidian x2.8, in game 2026-11-05).
     // The pack's own guide page still shows the 1.3.0 values (exponent 0.55, 0.8 steam per mB, 48 mB a blade).
     // Keys without a numbered prefix are datapack values (see the Colossal Reactors calculator's CFG_FIELDS); 1/0 = present or not.
+    // Pack 1.10.1 ships Colossal Reactors 2.6.0.1.1 (checked 2026-12-18), older than 2.6.1, so its one rod adjacency penalty
+    // (0.25) stands for both of 2.6.1's, and mod.2_6_1 is 0. Its reactor_heat_sinks.json keeps graphite and ice at fuel 2.0,
+    // energy -5.0, which 2.6.1's own file changed to 2.5 and 0.4.
     id: "ftb-evolution-2", name: "FTB Evolution 2", mc: "26.1.2",
     source: { repo: "https://www.feed-the-beast.com/modpacks/135-ftb-evolution-2", version: "1.7.0", checked: "2026-11-03" },
     mods: {
       colossal_reactors: { config: {
         "reactor.size.000_maxReactorWidth": 32, "reactor.size.001_maxReactorLength": 32, "reactor.size.002_maxReactorHeight": 32,
+        "reactor.rods.106c_rodAdjacencyEnergyPenalty": 0.25, "reactor.rods.106d_rodAdjacencyFuelPenalty": 0.25,
+        "heat_sink.graphite.fuel": 2.0, "heat_sink.graphite.energy": -5.0, "mod.2_6_1": 0,
         "reactor.balance.001_rodEnergyScalingExponent": 0.76, "turbine.blade.004_steamMbPerBladePerTick": 150.0,
         "coolant.water.rf_to_coolant_factor": 0.085, "coolant.water.steam_per_coolant": 3.93, "turbine.water.rf_production": 9.0,
         "fuel.red_cake": 0, "heat_sink.industrial_coolant": 1, "heat_sink.ftb_armory": 1, "tag.peridot": 0,

@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Colossal Reactors Turbine Calculator (FTB Evolution 2)</title>
-<meta name="description" content="Colossal Reactors turbine calculator: casing size, rod layout, blade rings and coil blocks give RF/t, steam use, coil and blade efficiency and a parts list from the mod's real formulas (26.1.2-2.6.0.1.2), with the FTB Evolution 2 config built in, checked in game.">
+<meta name="description" content="Colossal Reactors turbine calculator: casing size, rod layout, blade rings and coil blocks give RF/t, steam use, coil and blade efficiency and a parts list from the mod's real formulas (26.1.2-2.6.1.0.0), with the FTB Evolution 2 config built in, checked in game.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=VT323&display=swap">
@@ -183,7 +183,7 @@ details.cfg summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-c
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Mod Decoded</a> / Colossal Reactors / Turbine Calculator</nav>
   <header class="top">
     <h1>Colossal Reactors <span class="y">Turbine Calculator</span></h1>
-    <span class="src">Uses the Colossal Reactors 26.1.2-2.6.0.1.2 turbine formulas</span>
+    <span class="src">Uses the Colossal Reactors 26.1.2-2.6.1.0.0 turbine formulas</span>
   </header>
   <p class="lede">Set the casing, place rods, pick blade rings and coil blocks, and see the RF/t and steam the turbine controller will show. Pick <b>FTB Evolution 2</b> under Modpack for that pack's values. Got steam from a reactor? The <a href="/tools/colossal-reactors/reactor-calculator/">reactor calculator</a> links here with it filled in.</p>
 
@@ -219,7 +219,7 @@ details.cfg summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-c
             <li>Everything above the deck is the <b>coil zone</b>: air or coil blocks (metal storage blocks from the list). Any other block stops it forming.</li>
             <li>A <b>Turbine Resource Port</b> set to Insert takes steam; one set to Extract gives the water back. A <b>Turbine Power Port</b> sends the RF out. The <b>Turbine Controller</b> goes outside the box against a side wall (not top or bottom). Exactly one. At most one <b>Turbine Redstone Port</b>.</li>
           </ol>
-          <p class="hint" style="margin-top:8px">From <code>TurbineValidation</code> and <code>TurbineBladePlacement</code> in the Colossal Reactors 26.1.2-2.6.0.1.2 jar.</p>
+          <p class="hint" style="margin-top:8px">From <code>TurbineValidation</code> and <code>TurbineBladePlacement</code> in the Colossal Reactors 26.1.2-2.6.1.0.0 jar.</p>
         </details>
       </div>
       <div class="box">
@@ -309,8 +309,8 @@ details.cfg summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-c
         <h2>Output</h2>
         <div class="results" id="results"></div>
         <ul class="notes" id="notes"></ul>
-        <p class="hint">The Turbine Builder's in-game Simulation counts too few blades on a rod grid where rods share blades. Trust the formed Turbine Controller, which counts them all.</p>
-        <p class="hint">Checked in game with the FTB Evolution 2 config: twelve test turbines (one shaft, five rods and a rod grid; full, climbing and falling rings; gold, iron, copper, netherite, mixed and empty coil zones; a single coil block; part-fed steam) matched the page's RF/t and steam to the unit. A thirteenth that the page says won't form didn't. Every blade was placed by the game's own right-click code, on the cells the page shows. Checked in game on Colossal Reactors 2.5 too (2026-10-25, same config values): a shaft, five rods with a rod controller on every rod (135,000 RF/t) and with one taken away (128,250), the Turbine Builder's Hyperflow layout, a Website import of a rod grid, and a deck with a gap, all as the page shows. And on the Colossal Reactors 2.6 dev build (2026-10-26, mod coil list): rod grids with gold, iron and an empty zone, crying obsidian and redstone above the rod controllers, two and three coil layers on 20- and 26-tall casings, a shaft under 64 blades and a 5×5 casing matched the controller's steam and RF to the unit, and the Turbine Builder placed the page's 140 blades from its code. The 2.6.0.1.2 release's turbine and coil code is the same as that dev build's. And on FTB Evolution 2 1.7.0 itself (2026-11-05): a one-shaft 7×7×9 of aurichalcum with crying obsidian, stainless steel, redstone, steel, iron, lapis or netherite above the shaft, and gold with crying obsidian, matched the controller's steam and RF to the unit.</p>
+        <p class="hint">Before Colossal Reactors 2.6.1 (so in FTB Evolution 2 too), the Turbine Builder's in-game Simulation counts too few blades on a rod grid where rods share blades. 2.6.1's Simulation counts shared blades as well. Either way, trust the formed Turbine Controller.</p>
+        <p class="hint">Checked in game with the FTB Evolution 2 config: twelve test turbines (one shaft, five rods and a rod grid; full, climbing and falling rings; gold, iron, copper, netherite, mixed and empty coil zones; a single coil block; part-fed steam) matched the page's RF/t and steam to the unit. A thirteenth that the page says won't form didn't. Every blade was placed by the game's own right-click code, on the cells the page shows. Checked in game on Colossal Reactors 2.5 too (2026-10-25, same config values): a shaft, five rods with a rod controller on every rod (135,000 RF/t) and with one taken away (128,250), the Turbine Builder's Hyperflow layout, a Website import of a rod grid, and a deck with a gap, all as the page shows. And on the Colossal Reactors 2.6 dev build (2026-10-26, mod coil list): rod grids with gold, iron and an empty zone, crying obsidian and redstone above the rod controllers, two and three coil layers on 20- and 26-tall casings, a shaft under 64 blades and a 5×5 casing matched the controller's steam and RF to the unit, and the Turbine Builder placed the page's 140 blades from its code. The 2.6.0.1.2 release's turbine and coil code is the same as that dev build's. 2.6.1.0.0 keeps the controller's maths; only its Turbine Builder changed, which now stops clicking a rod when that rod's own outward blades reach the ring (not yet checked in game). And on FTB Evolution 2 1.7.0 itself (2026-11-05): a one-shaft 7×7×9 of aurichalcum with crying obsidian, stainless steel, redstone, steel, iron, lapis or netherite above the shaft, and gold with crying obsidian, matched the controller's steam and RF to the unit.</p>
       </div>
       <div class="box" id="share">
         <h2>Share this design</h2>
@@ -335,7 +335,7 @@ details.cfg summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-c
     <div class="facts">
       <div class="fact">
         <h3>2.6: coils over the rod controllers set the steam flow</h3>
-        <p>From Colossal Reactors 2.6 every coil block has a flow value as well as its efficiency. The coil cells right above a rod controller are averaged for flow (air counts 1.0), and flow multiplies the steam the blades take, so the RF too: crying obsidian there takes ×2.8 the steam from the same blades. Gold and netherite have none (×1.0); iron ×1.25, lapis ×1.1, redstone and steel ×1.5, stainless steel ×2. Coil layers past the first add up to +20% more, up to a number of layers set by the casing's height and footprint, and less below 64 blades. In the Turbine Builder that's the Rod-column coil. FTB Evolution 2 replaces the coil list with one that has no flow values, so every coil there is ×1.0 and only the extra coil layers add flow. Checked in game on the 2.6 dev build; the 2.6.0.1.2 release computes it the same way.</p>
+        <p>From Colossal Reactors 2.6 every coil block has a flow value as well as its efficiency. The coil cells right above a rod controller are averaged for flow (air counts 1.0), and flow multiplies the steam the blades take, so the RF too: crying obsidian there takes ×2.8 the steam from the same blades. Gold and netherite have none (×1.0); iron ×1.25, lapis ×1.1, redstone and steel ×1.5, stainless steel ×2. Coil layers past the first add up to +20% more, up to a number of layers set by the casing's height and footprint, and less below 64 blades. In the Turbine Builder that's the Rod-column coil. FTB Evolution 2 replaces the coil list with one that has no flow values, so every coil there is ×1.0 and only the extra coil layers add flow. Checked in game on the 2.6 dev build; the 2.6.1.0.0 release computes it the same way.</p>
 <pre>flow  = min(avg flow_coe, avg flow_max)
         over the cells above the rod controllers
       × (1 + 0.2 × (1 − 1/layers) × min(1, blades/64))
@@ -420,7 +420,8 @@ const fmt=(v,d=0)=>Number.isFinite(v)?v.toLocaleString(undefined,{minimumFractio
 
 /* ================= mod data ================= */
 /* MODEL START (research/colossal-reactors-2.4.1.0.0-turbine.md, plus the 2.4.2 coil-average change and the 2.5 rotor rules
-   in research/colossal-reactors-2.5.0.0.0.md; the test harness evals this block) */
+   in research/colossal-reactors-2.5.0.0.0.md, and 2.6.1's Turbine Builder stop rule in research/colossal-reactors-2.6.1.0.0.md;
+   the test harness evals this block) */
 // data/colossal_reactors/recipe/turbine/elec_coils.json: [id, name, selector, color, eff_coe, eff_max, pack key,
 // flow_coe, flow_max]. Only eff_coe reaches the controller: TurbineValidation takes min(avg eff_coe, avg eff_max), and no
 // shipped block has eff_max below eff_coe; the same goes for flow. FTB Evolution 2 adds FTB Armory's three coils
@@ -505,10 +506,13 @@ function bladeLayer(iw,id,rods,target,maxRing,balanced,owned,builder){
   // builder: what a Turbine Builder does (TurbineBuildLogic.tickBlades / placeBladesToRing). It clicks each rod until
   // the rod counts 4 × its ring, the ring capped one cell short of the walls, and keeps whatever it placed. On 2.5
   // (builder 1) the ring also stops one cell short of the nearest other rod (TurbineBladePlacement.maxRingForRodColumn:
-  // Chebyshev distance − 1); 2.6 (builder 2) drops that cap, so only a blade in the way stops a rod.
+  // Chebyshev distance − 1); 2.6 (builder 2) drops that cap, so only a blade in the way stops a rod. 2.6.1 (builder 3)
+  // stops on the rod's own outward blades only (TurbineBladePlacement.totalOutwardBladesOnRod: unbroken runs of blades
+  // facing away from it), so a neighbour's blade pointing back at it no longer counts towards its 4 × ring.
+  const outward=r=>{ let t=0; for(let d=0;d<4;d++){ let n=0; while(n<maxRing){ const c=cellAt(r,d,n+1); if(c<0||grid[c]<0||facing(c)!==d) break; n++; } t+=n; } return t; };
   if(builder) for(const r of rods){ const x=Math.floor(r/id), z=r%id; let cap=Math.min(target,x,iw-1-x,z,id-1-z), n=0;
     if(builder===1) for(const o of rods) if(o!==r) cap=Math.min(cap,Math.max(0,Math.max(Math.abs(Math.floor(o/id)-x),Math.abs(o%id-z))-1));
-    while(total(r)<cap*4){ const c=click(r); if(c<0) break; grid[c]=r; n++; }
+    while((builder===3?outward(r):total(r))<cap*4){ const c=click(r); if(c<0) break; grid[c]=r; n++; }
     clicks.set(r,n); }
   else for(const r of rods){ let n=0;
     while(ringOf(r)<=target){
@@ -528,8 +532,10 @@ function bladeLayer(iw,id,rods,target,maxRing,balanced,owned,builder){
        bottom first; coil: coil id or "air"; rodCoil: 2.6 coil in the columns above a rod controller (null = coil);
        coilLayers; coilFill: "full" | "one" (a single block); mix: optional
        {coilId: count} overriding coil/coilFill; steam: mB/t piped in (null = all it can take); builder: blades as the
-       Turbine Builder places them from this design's code (2.5 or 2.6 rules, by cfg.v26)}
+       Turbine Builder places them from this design's code (2.5, 2.6 or 2.6.1 rules, by cfg.v26 and cfg.v261)}
    Rotor vertical (rod controller facing up). Horizontal rotors work the same with the axes swapped. */
+// which Turbine Builder bladeLayer models: 1 = 2.5, 2 = 2.6, 3 = 2.6.1
+const builderMode=cfg=>cfg.v26>0?(cfg.v261>0?3:2):1;
 function simulate(s,cfg){
   const iw=s.X-2, id=s.Z-2, L=s.Y-2;
   const out={iw,id,L,ok:false,err:null};
@@ -547,17 +553,19 @@ function simulate(s,cfg){
   const ctr=rodCenter(iw,id), maxRing=Math.max(1,cfg.maxRing|0);
   const rods=[...new Set(s.rods)].filter(i=>i>=0&&i<iw*id).sort((a,b)=>a-b);
   const layers=[];
-  for(let t=0;t<rodLayers;t++) layers.push(bladeLayer(iw,id,rods,Math.max(0,(s.rings&&s.rings[t])|0),maxRing,cfg.balanced,cfg.v25>0,s.builder?(cfg.v26>0?2:1):0));
+  for(let t=0;t<rodLayers;t++) layers.push(bladeLayer(iw,id,rods,Math.max(0,(s.rings&&s.rings[t])|0),maxRing,cfg.balanced,cfg.v25>0,s.builder?builderMode(cfg):0));
   const validBlades=layers.reduce((a,l)=>a+l.blades,0);
   const unbalanced=layers.reduce((a,l,t)=>a.concat(l.bad.map(r=>({t,r}))),[]);
   // From 2.5: the same rod layer as the game's own click order lays it (the Turbine Builder's order, TurbineBuildLogic).
   // Where that leaves a rod unbalanced, the turbine doesn't form in game whichever way it's built: checked on Evo 2 with
   // a 17x17x29 staggered grid at 3 rings (Builder 127 blades a layer, every hand click order 129, never formed), though
   // the ring-by-ring model above gets 136 balanced. The rod layers only differ in their ring, so each ring is run once.
+  // This is about the click order, which 2.6.1 didn't change, so it uses the 2.6 Builder's stop rule (builder 2), not
+  // 2.6.1's, which keeps clicking past what a player would.
   let clickBad=null;
   if(cfg.v25>0&&!s.builder&&!unbalanced.length){ const seen=new Set();
     for(let t=0;t<rodLayers&&!clickBad;t++){ const k=Math.max(0,(s.rings&&s.rings[t])|0); if(seen.has(k)) continue; seen.add(k);
-      const B=bladeLayer(iw,id,rods,k,maxRing,cfg.balanced,true,cfg.v26>0?2:1);
+      const B=bladeLayer(iw,id,rods,k,maxRing,cfg.balanced,true,Math.min(2,builderMode(cfg)));
       if(B.bad.length){ const r=B.bad[0]; clickBad={t,r,count:B.counts.get(r),rods:B.bad.length}; } } }
   // TurbineBladeEfficiency.computeMultiplier over the rod layers (largest balanced blade count on one rod per layer),
   // leading empty layers dropped: +bonus for each layer with more than the one below until the first layer with fewer,
@@ -638,8 +646,8 @@ const coilTok=t=>COIL_OF_SEL[t]??(t==="air"||COIL[t]?t:null);
 
 // Server config: config/colossal_reactors-common.toml ("# Default:" comments) plus the jar's datapack values.
 // FTB Evolution 2 (1.7.0) values live in /data/packs.js.
-const DEFAULTS={maxW:65,maxL:65,maxH:65,minRf:0,prod:1,cons:1,maxRing:31,bonus:0.03,malus:0.03,balanced:1,bladeSteam:1000,emptyCoil:0.3,legacyAir:0,
-  flowMax:0.2,flowDiv:10,flowTargetMax:8,flowFoot:49,flowGate:64,rfPerMb:4,ftbCoils:0,v25:1,v26:1};
+const DEFAULTS={maxW:32,maxL:32,maxH:32,minRf:0,prod:1,cons:1,maxRing:31,bonus:0.03,malus:0.03,balanced:1,bladeSteam:1000,emptyCoil:0.3,legacyAir:0,
+  flowMax:0.2,flowDiv:10,flowTargetMax:8,flowFoot:49,flowGate:64,rfPerMb:4,ftbCoils:0,v25:1,v26:1,v261:1};
 const CFG_FIELDS=[
   ["maxW","turbine.size.000_maxTurbineWidth",3,65,1],["maxL","turbine.size.001_maxTurbineLength",3,65,1],["maxH","turbine.size.002_maxTurbineHeight",5,65,1],
   ["minRf","turbine.base.101b_minRfPerTick",0,1e9],
@@ -650,7 +658,7 @@ const CFG_FIELDS=[
   ["flowMax","turbine.coil.002_flowLayerBonusMax",0,1],["flowDiv","turbine.coil.003_flowLayerHeightDiv",1,64,1],["flowTargetMax","turbine.coil.004_flowLayerTargetMax",1,32,1],
   ["flowFoot","turbine.coil.005_flowLayerFootprintRef",1,4096,1],["flowGate","turbine.coil.006_flowLayerBladeGate",1,1e9,1],
   ["rfPerMb","turbine.water.rf_production",0,1e6,0,"Datapack recipes (1 = present, 0 = not)"],["ftbCoils","coil.ftb",0,1,1],
-  ["v25","rotor.2_5",0,1,1,"Mod version (1 = that version or newer, 0 = older)"],["v26","mod.2_6",0,1,1],
+  ["v25","rotor.2_5",0,1,1,"Mod version (1 = that version or newer, 0 = older)"],["v26","mod.2_6",0,1,1],["v261","mod.2_6_1",0,1,1],
 ];
 const {presets:PRESETS, list:ATM_PACKS} = mdPackPresets("colossal_reactors", DEFAULTS, CFG_FIELDS);
 let cfgPreset="default", cfg={...PRESETS.default};
@@ -670,15 +678,18 @@ function shaftRods(){ const c=rodCenter(iwOf(),idOf()); return [c.x*idOf()+c.z];
 // fed this design's code, builds the same blades (no unbalanced rod). A staggered grid at 3 rings on 13- to 25-wide
 // insides can't be built balanced at all: checked in game (Evo 2, 17x17x29), the Builder and every hand click order
 // leave rods at 9-11 blades and the turbine never forms. If no layout qualifies, the best hand-built one is kept.
+// 2.6.1's Builder only stops a rod on its own outward blades, so on an even-width inside the odd grid's edge rods (two
+// cells from the casing) get a second-ring blade and go unbalanced: there the pick moves to a staggered or smaller grid.
+// That's the model of the 2.6.1 code; no in-game check yet.
 const layoutCache={};
 function bestLayout(iw,id){
-  const key=iw+"x"+id+"|"+cfg.maxRing+"|"+cfg.balanced+"|"+cfg.v25+"|"+cfg.v26; if(layoutCache[key]) return layoutCache[key];
+  const key=iw+"x"+id+"|"+cfg.maxRing+"|"+cfg.balanced+"|"+cfg.v25+"|"+cfg.v26+"|"+cfg.v261; if(layoutCache[key]) return layoutCache[key];
   const cands=[], g=[]; for(let x=1;x<=iw-2;x+=2) for(let z=1;z<=id-2;z+=2) g.push(x*id+z); if(g.length) cands.push({rods:g,ring:1});
   for(let a=0;a<4;a++) for(let R=1;R<=3;R++){ const rods=[]; let row=0; for(let z=1;z<id;z+=2,row++) for(let x=(a+(row%2)*2)%4;x<iw;x+=4) rods.push(x*id+z); cands.push({rods,ring:R}); }
   const c=rodCenter(iw,id); cands.push({rods:[c.x*id+c.z],ring:centerRing(iw,id,cfg.maxRing)});
   let best=null, hand=null; for(const o of cands){ if(o.ring>cfg.maxRing) continue; const L=bladeLayer(iw,id,o.rods,o.ring,cfg.maxRing,cfg.balanced,cfg.v25>0); if(L.bad.length) continue;
     if(!hand||L.blades>hand.blades) hand={...o,blades:L.blades,L};
-    if(cfg.v25>0){ const B=bladeLayer(iw,id,o.rods,o.ring,cfg.maxRing,cfg.balanced,true,cfg.v26>0?2:1); if(B.bad.length||B.blades!==L.blades) continue; }
+    if(cfg.v25>0){ const B=bladeLayer(iw,id,o.rods,o.ring,cfg.maxRing,cfg.balanced,true,builderMode(cfg)); if(B.bad.length||B.blades!==L.blades) continue; }
     if(!best||L.blades>best.blades) best={...o,blades:L.blades,L}; }
   return layoutCache[key]=best||hand; }
 const gridRods=()=>bestLayout(iwOf(),idOf()).rods;
@@ -1069,7 +1080,8 @@ function renderBuilder(R){
   else if(codeRodCoil()) t+=` This design has a Rod-column coil, so its code starts with <b>mdct2</b>: Colossal Reactors 2.5 only reads mdct1. Set the Rod-column coil to "=" for an mdct1 code.`;
   if(R.ok&&R.formed&&state.rods.length){
     const B=simulate({...modelState(),coilFill:"full",builder:true},cfg), why=[];
-    if(B.validBlades!==R.validBlades) why.push(cfg.v26>0?`it keeps clicking each rod until a blade would hit another rod's: ${fmt(B.validBlades)} blades, not ${fmt(R.validBlades)}`
+    if(B.validBlades!==R.validBlades) why.push(builderMode(cfg)===3?`it keeps clicking each rod until 4 × its ring blades point away from it, so a rod that shares blades with its neighbours grows past its ring: ${fmt(B.validBlades)} blades, not ${fmt(R.validBlades)}`
+      :cfg.v26>0?`it keeps clicking each rod until a blade would hit another rod's: ${fmt(B.validBlades)} blades, not ${fmt(R.validBlades)}`
       :`it stops each rod's rings one cell short of the casing and of the nearest other rod: ${fmt(B.validBlades)} blades, not ${fmt(R.validBlades)}`);
     if(state.coilFill==="one"&&state.coil!=="air") why.push("it fills the whole coil zone");
     if(why.length) t+=` For this design ${why.join(", and ")}, so ${B.formed?`it makes ${fmt(B.rf)} RF/t`:"the turbine it builds won't form"}.`;

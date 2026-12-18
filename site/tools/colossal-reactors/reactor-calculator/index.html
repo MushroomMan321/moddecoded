@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Colossal Reactors Reactor Calculator (FTB Evolution 2)</title>
-<meta name="description" content="Colossal Reactors reactor calculator: paint rods and heat sinks or use the Reactor Builder patterns, and get RF/t, steam, fuel burn and turbine needs from the mod's real formulas (26.1.2-2.6.0.1.2), with the FTB Evolution 2 config built in.">
+<meta name="description" content="Colossal Reactors reactor calculator: paint rods and heat sinks or use the Reactor Builder patterns, and get RF/t, steam, fuel burn and turbine needs from the mod's real formulas (26.1.2-2.6.1.0.0), with the FTB Evolution 2 config built in.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=VT323&display=swap">
@@ -175,7 +175,7 @@ details.cfg summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-c
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Mod Decoded</a> / Colossal Reactors / Reactor Calculator</nav>
   <header class="top">
     <h1>Colossal Reactors <span class="y">Reactor Calculator</span></h1>
-    <span class="src">Uses the Colossal Reactors 26.1.2-2.6.0.1.2 reactor formulas</span>
+    <span class="src">Uses the Colossal Reactors 26.1.2-2.6.1.0.0 reactor formulas</span>
   </header>
   <p class="lede">Paint rods and heat sinks, or lay out the same patterns the Reactor Builder uses, and see the RF/t or steam, fuel burn and turbine needs the controller will show. Pick <b>FTB Evolution 2</b> under Modpack for that pack's config: it changes the numbers a lot.</p>
 
@@ -211,7 +211,7 @@ details.cfg summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-c
             <li>A <b>Reactor Resource Port</b> set to Insert takes fuel (and water); one set to Extract gives waste (and steam). The default filter handles both. Press Reboot on the controller after changing a port's mode or filter.</li>
             <li>With no coolant inside, the reactor sends RF out of a <b>Reactor Power Port</b>. Pipe water in and it turns its RF into steam instead.</li>
           </ol>
-          <p class="hint" style="margin-top:8px">From <code>ReactorValidation.validate</code> in the Colossal Reactors 26.1.2-2.6.0.1.2 jar.</p>
+          <p class="hint" style="margin-top:8px">From <code>ReactorValidation.validate</code> in the Colossal Reactors 26.1.2-2.6.1.0.0 jar.</p>
         </details>
       </div>
       <div class="box">
@@ -323,9 +323,10 @@ details.cfg summary{cursor:pointer;font-size:14px;color:var(--muted);width:max-c
         <span class="ref">ReactorSimulation.tick</span>
       </div>
       <div class="fact">
-        <h3>Each rod loses 25% per crowded side</h3>
-        <p><i>n</i> above isn't your rod count. Each rod block loses a quarter for every side (of four) touching another rod or the casing. A checkerboard rod touches neither, so it counts in full; a rod against the wall in a corner counts half.</p>
-<pre>n = Σ rods max(0, 1 − 0.25 × crowded sides)</pre>
+        <h3>Each crowded side costs a rod 20% of its power</h3>
+        <p><i>n</i> above isn't your rod count. Each rod block loses a fifth for every side (of four) touching another rod or the casing. A checkerboard rod touches neither, so it counts in full; a rod against the wall in a corner counts 60%. Fuel burn uses its own count, <i>n<sub>fuel</sub></i>, at 15% a side. Before Colossal Reactors 2.6.1 both were 25%, and FTB Evolution 2 still runs that.</p>
+<pre>n      = Σ rods max(0, 1 − 0.20 × crowded sides)
+n_fuel = Σ rods max(0, 1 − 0.15 × crowded sides)</pre>
         <span class="ref">ReactorControllerBlockEntity.rebuildSimulationCaches</span>
       </div>
       <div class="fact">
@@ -343,10 +344,10 @@ steam/t = water × 1.0 (Evo 2: 3.93)</pre>
       </div>
       <div class="fact">
         <h3>Fuel burn has its own curve</h3>
-        <p>Fuel use scales with <i>n</i> too, divided by a curve that flattens as the reactor grows, and by the weighted fuel value of every heat sink cell (cells not touching a rod count half).</p>
-<pre>fuel/t = 0.03 × n × 1.72 / (n+1)^k
+        <p>Fuel use scales with <i>n<sub>fuel</sub></i>, divided by a curve that flattens as the reactor grows, and by the weighted fuel value of every heat sink cell (cells not touching a rod count half).</p>
+<pre>fuel/t = 0.03 × n_fuel × 1.72 / (n_fuel+1)^k
          / heatSinkFuel / 1.35 × 1.21
-k = 0.5 × (0.4 + 0.5 × 400/(n+400))</pre>
+k = 0.5 × (0.4 + 0.5 × 400/(n_fuel+400))</pre>
         <span class="ref">ReactorSimulation.tick</span>
       </div>
       <div class="fact">
@@ -389,7 +390,8 @@ const $=id=>document.getElementById(id);
 const fmt=(v,d=0)=>Number.isFinite(v)?v.toLocaleString(undefined,{minimumFractionDigits:d,maximumFractionDigits:d}):"—";
 
 /* ================= mod data ================= */
-/* MODEL START (research/colossal-reactors-2.4.1.0.0-reactor.md; reactor maths unchanged in 2.4.2 and 2.5; the test harness evals this block) */
+/* MODEL START (research/colossal-reactors-2.4.1.0.0-reactor.md; reactor maths unchanged in 2.4.2 and 2.5; 2.6.1 splits the rod
+   adjacency penalty into energy and fuel, research/colossal-reactors-2.6.1.0.0.md; the test harness evals this block) */
 // data/colossal_reactors/recipe/reactor/reactor_fuel.json. units = units_per_fuel (one item), rf = base_rf_per_tick,
 // burn = base_fuel_units_per_tick, waste = units_per_waste. Mekanism fissile fuel (a chemical) is left out: no Mekanism on 26.1.
 const FUELS = {
@@ -399,6 +401,8 @@ const FUELS = {
 };
 // data/colossal_reactors/recipe/reactor/reactor_heat_sinks.json: [id, name, source, color, fuel, energy, overheating, kind, pack key]
 // kind "fluid" = a fluid filling the cell (must be a source block unless it's water: must_source defaults to true).
+// Graphite and ice share one entry, which 2.6.1 changed from fuel 2.0, energy -5.0 to 2.5, 0.4 (FTB Evolution 2's own copy
+// of the file keeps 2.0, -5.0), so their fuel and energy come from cfg.gFuel and cfg.gEnergy (sinkVals).
 const SINKS = [
  ["air","Air","Empty cell","#000000",1.0,1.0,0.75,"air"],
  ["water","Water","#c:water · flowing counts too","#2F6BDA",1.0,1.0,1.0,"fluid"],
@@ -409,8 +413,8 @@ const SINKS = [
  ["emerald","Block of Emerald","#c:storage_blocks/emerald","#3ED07A",1.4,1.4,1.8],
  ["peridot","Block of Peridot","#c:storage_blocks/peridot","#9ED040",1.4,1.4,1.76,"block","tag.peridot"],
  ["netherite","Block of Netherite","#c:storage_blocks/netherite","#4B4346",1.5,1.75,1.7],
- ["graphite","Block of Graphite","#c:storage_blocks/graphite","#34373A",2.0,-5.0,2.5],
- ["ice","Ice, Packed or Blue Ice","#minecraft:ice","#A9CBF5",2.0,-5.0,2.5],
+ ["graphite","Block of Graphite","#c:storage_blocks/graphite","#34373A",2.5,0.4,2.5],
+ ["ice","Ice, Packed or Blue Ice","#minecraft:ice","#A9CBF5",2.5,0.4,2.5],
  ["ender_goo","Ender Goo","#c:ender_molten · source blocks","#0F6E5A",1.5,2.0,3.0,"fluid"],
  ["industrial_coolant","Industrial Coolant","#c:industrial_coolant · source blocks","#7FD8F0",1.75,2.15,3.2,"fluid","heat_sink.industrial_coolant"],
  ["gelid_breezium","Refrigerant Gelid Breezium","#c:breezium · source blocks","#9FE6F2",1.5,3.0,5.0,"fluid"],
@@ -420,6 +424,8 @@ const SINKS = [
  ["aurichalcum","Block of Aurichalcum","#c:storage_blocks/aurichalcum · FTB Armory","#E08A2A",1.8,2.8,2.2,"block","heat_sink.ftb_armory"],
 ].map(([id,name,src,color,fuel,energy,heat,kind,key],i)=>({id,name,src,color,fuel,energy,heat,kind:kind||"block",key,order:i}));
 const SINK = Object.fromEntries(SINKS.map(m=>[m.id,m]));
+// a heat sink's fuel and energy under this config (graphite and ice follow the pack's datapack values)
+const sinkVals=(m,cfg)=>m.id==="graphite"||m.id==="ice"?{...m,fuel:cfg.gFuel,energy:cfg.gEnergy}:m;
 const NEUTRAL = {fuel:1,energy:1,heat:1};   // HeatSinkLoader's fallback when a fluid has no heat sink entry
 const ROD = {id:"rod",name:"Reactor Rod",src:"Colossal Reactors",color:"#5BC236",kind:"rod"};
 
@@ -455,22 +461,23 @@ function simulate(s,cfg){
   const ix=s.X-2, iz=s.Z-2, H=s.Y-2;
   const at=(x,z)=>(x<0||z<0||x>=ix||z>=iz)?"wall":s.cells[x*iz+z];
   const N4=[[1,0],[-1,0],[0,1],[0,-1]];
-  let cols=0, wallSides=0, rodSides=0, effPerLayer=0;
+  let cols=0, wallSides=0, rodSides=0, effPerLayer=0, effFuelPerLayer=0;
   let adjCols=0, nonCols=0, sumFuelAdj=0, sumEnergyAdj=0, sumFuelNon=0, sumEnergyNon=0;
   for(let x=0;x<ix;x++)for(let z=0;z<iz;z++){
     const c=at(x,z);
     if(c==="rod"){
-      // effective rods: horizontal neighbours that are rods or shell (ReactorValidation.isShellBlock)
+      // effective rods: horizontal neighbours that are rods or shell (ReactorValidation.isShellBlock). 2.6.1 counts two:
+      // one with the energy penalty (RF) and one with the fuel penalty (fuel burn); before 2.6.1 both used one penalty.
       let crowd=0; for(const [dx,dz] of N4){ const n=at(x+dx,z+dz); if(n==="wall"){ crowd++; wallSides++; } else if(n==="rod"){ crowd++; rodSides++; } }
-      cols++; effPerLayer+=Math.max(0,1-cfg.penalty*crowd);
+      cols++; effPerLayer+=Math.max(0,1-cfg.penaltyE*crowd); effFuelPerLayer+=Math.max(0,1-cfg.penaltyF*crowd);
     } else {
       // a heat sink cell is adjacent if any of its 6 neighbours is a rod; above and below are the same column, so only the sides count
-      const m=SINK[c]; let adj=false; for(const [dx,dz] of N4) if(at(x+dx,z+dz)==="rod"){ adj=true; break; }
+      const m=sinkVals(SINK[c],cfg); let adj=false; for(const [dx,dz] of N4) if(at(x+dx,z+dz)==="rod"){ adj=true; break; }
       if(adj){ adjCols++; sumFuelAdj+=m.fuel; sumEnergyAdj+=m.energy; } else { nonCols++; sumFuelNon+=m.fuel; sumEnergyNon+=m.energy; }
     }
   }
-  const rods=cols*H, eff=effPerLayer*H, countAdj=adjCols*H, countNon=nonCols*H;
-  const out={ix,iz,H,cols,rods,eff,countAdj,countNon,wallSides:wallSides*H,rodSides:rodSides*H,ok:rods>0&&ix>0&&iz>0&&H>0};
+  const rods=cols*H, eff=effPerLayer*H, effFuel=effFuelPerLayer*H, countAdj=adjCols*H, countNon=nonCols*H;
+  const out={ix,iz,H,cols,rods,eff,effFuel,countAdj,countNon,wallSides:wallSides*H,rodSides:rodSides*H,ok:rods>0&&ix>0&&iz>0&&H>0};
   if(!out.ok) return out;
   sumFuelAdj*=H; sumEnergyAdj*=H; sumFuelNon*=H; sumEnergyNon*=H;
   const water=s.coolant==="water", F=FUELS[s.fuel];
@@ -483,9 +490,9 @@ function simulate(s,cfg){
   const hsFuel=(rods*rodM.fuel+sumFuelAdj*cfg.wAdj+sumFuelNon*cfg.wNon)/totalWeight;
   const hsEnergy=(rods*rodM.energy+sumEnergyAdj*cfg.wAdj+sumEnergyNon*cfg.wNon)/totalWeight;
   const scaling=(n,mode,exp,k)=>{ n=Math.max(0,n); return mode===2?n/(1+n/Math.max(1,k)):mode===1?Math.pow(n,exp):n*(Math.log(n+1)/2.3); };
-  const energyRod=scaling(eff,cfg.eMode,cfg.eExp,cfg.eK), fuelRod=scaling(eff,cfg.fMode,cfg.fExp,cfg.fK);
-  const decay=Math.max(0,cfg.decay), curve=decay<=0?1:decay/(eff+decay);
-  const consScale=cfg.consScale/Math.pow(eff+1,0.5*(0.4+0.5*curve));
+  const energyRod=scaling(eff,cfg.eMode,cfg.eExp,cfg.eK), fuelRod=scaling(effFuel,cfg.fMode,cfg.fExp,cfg.fK);
+  const decay=Math.max(0,cfg.decay), curve=decay<=0?1:decay/(effFuel+decay);
+  const consScale=cfg.consScale/Math.pow(effFuel+1,0.5*(0.4+0.5*curve));
   const mbDiv=water?1:1;   // mb_decrement_percent 100 for water in both the mod and Evo 2
   const rfMult=water?1:1;  // rf_increment_percent 0
   const sinks=countAdj+countNon>0;
@@ -522,30 +529,32 @@ const sinkTok=t=>t==="rod"?t:SINK_OF_SEL[t]??(SINK[t]?t:null);
 
 // Server config: config/colossal_reactors-common.toml ("# Default:" comments) plus the jar's datapack values.
 // FTB Evolution 2 (1.7.0) values live in /data/packs.js.
-const DEFAULTS = {maxW:65,maxL:65,maxH:65, minRf:500, minFuel:0.05, rodMax:10000, rfLoss:0.2, fuelEff:1, prod:1, cons:1,
-  consScale:1.72, decay:400, penalty:0.25, eMode:1, eExp:0.9, eK:600, fMode:1, fExp:1, fK:600,
+const DEFAULTS = {maxW:32,maxL:32,maxH:32, minRf:500, minFuel:0.05, rodMax:10000, rfLoss:0.2, fuelEff:1, prod:1, cons:1,
+  consScale:1.72, decay:400, penaltyE:0.2, penaltyF:0.15, eMode:1, eExp:0.9, eK:600, fMode:1, fExp:1, fK:600,
   wAdj:1, wNon:0.5, hsDiv:1.35, hsRf:1.16, hsFuel:1.21,
-  waterFactor:0.45, steamPerWater:1, turbineRf:4, bladeSteam:1000, redCake:1, industrialCoolant:0, peridot:1, ftbArmory:0, v26:1};
+  waterFactor:0.45, steamPerWater:1, turbineRf:4, bladeSteam:1000, gFuel:2.5, gEnergy:0.4, redCake:1, industrialCoolant:0, peridot:1, ftbArmory:0, v26:1};
 const CFG_FIELDS=[
   ["maxW","reactor.size.000_maxReactorWidth",3,65,1],["maxL","reactor.size.001_maxReactorLength",3,65,1],["maxH","reactor.size.002_maxReactorHeight",3,65,1],
   ["minRf","reactor.base.101b_minRfPerTick",0,1e9],["minFuel","reactor.base.101c_minFuelUnitsPerTick",0,100],["rodMax","reactor.base.000_rodMaxFuelUnits",1,1e9,1],
   ["rfLoss","reactor.efficiency.000_rfEfficiencyLoss",0,1],["fuelEff","reactor.efficiency.001_fuelEfficiencyLoss",0,10],
   ["prod","reactor.efficiency.002_productionMultiplier",0,100],["cons","reactor.efficiency.003_consumptionMultiplier",0,100],
   ["consScale","reactor.consumption.106b_consumptionScale",0.01,10],["decay","reactor.consumption.106b2_consumptionCurveDecayRods",0,1e9],
-  ["penalty","reactor.rods.106c_rodAdjacencyPenalty",0,1],
+  ["penaltyE","reactor.rods.106c_rodAdjacencyEnergyPenalty",0,1],["penaltyF","reactor.rods.106d_rodAdjacencyFuelPenalty",0,1],
   ["eMode","reactor.balance.000_rodEnergyScalingMode",0,2,1],["eExp","reactor.balance.001_rodEnergyScalingExponent",0.05,1.5],["eK","reactor.balance.002_rodEnergyScalingSaturationK",1,1e9],
   ["fMode","reactor.balance.003_rodFuelScalingMode",0,2,1],["fExp","reactor.balance.004_rodFuelScalingExponent",0.05,1.5],["fK","reactor.balance.005_rodFuelScalingSaturationK",1,1e9],
   ["wAdj","reactor.heatSink.106d_heatSinkAdjacentWeight",0,10],["wNon","reactor.heatSink.106e_heatSinkNonAdjacentWeight",0,10],
   ["hsDiv","reactor.heatSink.106f_heatSinkConsumptionDivisor",0.1,10],["hsRf","reactor.heatSink.106g_heatSinkRfMultiplier",0.1,5],["hsFuel","reactor.heatSink.106h_heatSinkFuelUnitsMultiplier",0.1,5],
   ["bladeSteam","turbine.blade.004_steamMbPerBladePerTick",1,1e9],
   ["waterFactor","coolant.water.rf_to_coolant_factor",0,100,0,"Datapack recipes (1 = present, 0 = not)"],["steamPerWater","coolant.water.steam_per_coolant",0,100],
-  ["turbineRf","turbine.water.rf_production",0,1e6],["redCake","fuel.red_cake",0,1,1],["industrialCoolant","heat_sink.industrial_coolant",0,1,1],["peridot","tag.peridot",0,1,1],["ftbArmory","heat_sink.ftb_armory",0,1,1],
+  ["turbineRf","turbine.water.rf_production",0,1e6],["gFuel","heat_sink.graphite.fuel",0,100],["gEnergy","heat_sink.graphite.energy",-100,100],["redCake","fuel.red_cake",0,1,1],["industrialCoolant","heat_sink.industrial_coolant",0,1,1],["peridot","tag.peridot",0,1,1],["ftbArmory","heat_sink.ftb_armory",0,1,1],
   ["v26","mod.2_6",0,1,1,"Mod version (1 = 2.6 or newer: the Reactor Builder's Frame layout)"],
 ];
 const {presets:PRESETS, list:ATM_PACKS} = mdPackPresets("colossal_reactors", DEFAULTS, CFG_FIELDS);
 let cfgPreset="default", cfg={...PRESETS.default};
 try{ const s=JSON.parse(localStorage.getItem("cr-reactor-cfg")||"null");
-  if(s&&PRESETS[s.preset]){ cfgPreset=s.preset; cfg={...PRESETS[s.preset]}; } else if(s&&s.preset==="custom"&&s.cfg){ cfgPreset="custom"; cfg={...PRESETS.default,...s.cfg}; } }catch(e){}
+  if(s&&PRESETS[s.preset]){ cfgPreset=s.preset; cfg={...PRESETS[s.preset]}; } else if(s&&s.preset==="custom"&&s.cfg){ cfgPreset="custom"; cfg={...PRESETS.default,...s.cfg};
+    // saved before 2.6.1 split the rod adjacency penalty: the old one value was both
+    if(s.cfg.penalty!=null&&s.cfg.penaltyE==null){ cfg.penaltyE=cfg.penaltyF=s.cfg.penalty; delete cfg.penalty; } } }catch(e){}
 const sinkOn=m=>!m.key||cfg[{"heat_sink.industrial_coolant":"industrialCoolant","tag.peridot":"peridot","heat_sink.ftb_armory":"ftbArmory"}[m.key]]>0;
 const fuelOn=f=>!FUELS[f].key||cfg.redCake>0;
 
@@ -618,9 +627,11 @@ function iconFor(m,size=32){
 /* ================= palette ================= */
 const tip=$("tip");
 const num=v=>v<1?`<span class="b">${v}</span>`:`<span class="s">${v}</span>`;
+// "20% of its power and 15% of its fuel burn" (2.6.1), or "25%" when both penalties are the same (2.6.0 and older)
+const penaltyText=()=>cfg.penaltyE===cfg.penaltyF?`${fmt(cfg.penaltyE*100)}%`:`${fmt(cfg.penaltyE*100)}% of its power and ${fmt(cfg.penaltyF*100)}% of its fuel burn`;
 function showTip(m,e){
-  tip.innerHTML = m.kind==="rod" ? `<div>Reactor Rod</div><div class="g">Holds ${fmt(cfg.rodMax)} fuel units (${fmt(cfg.rodMax/FUELS[state.fuel].units,2)} ${FUELS[state.fuel].item}s)</div><div class="g">Loses ${fmt(cfg.penalty*100)}% per side touching a rod or the casing</div>`
-    : `<div>${m.name}</div><div class="g">Fuel <span class="s">${m.fuel}</span> · Energy ${num(m.energy)}</div><div class="g">Overheating ${m.heat} (instability only)</div><div class="m">${m.src}</div>`;
+  tip.innerHTML = m.kind==="rod" ? `<div>Reactor Rod</div><div class="g">Holds ${fmt(cfg.rodMax)} fuel units (${fmt(cfg.rodMax/FUELS[state.fuel].units,2)} ${FUELS[state.fuel].item}s)</div><div class="g">Loses ${penaltyText()} per side touching a rod or the casing</div>`
+    : `<div>${m.name}</div><div class="g">Fuel <span class="s">${sinkVals(m,cfg).fuel}</span> · Energy ${num(sinkVals(m,cfg).energy)}</div><div class="g">Overheating ${m.heat} (instability only)</div><div class="m">${m.src}</div>`;
   tip.hidden=false; moveTip(e);
 }
 function moveTip(e){ const w=tip.offsetWidth,h=tip.offsetHeight; let x=e.clientX+14,y=e.clientY-h-8; if(x+w>innerWidth-8) x=e.clientX-w-14; if(y<8) y=e.clientY+18; tip.style.left=x+"px"; tip.style.top=y+"px"; }
@@ -634,7 +645,7 @@ function renderSlots(){
     box.appendChild(b);
   }
   const cur=state.tool==="rod"?ROD:SINK[state.tool];
-  $("jeiFoot").textContent=`Painting: ${cur.name}`+(cur.kind==="rod"?"":` · fuel ×${cur.fuel}, energy ×${cur.energy}`);
+  $("jeiFoot").textContent=`Painting: ${cur.name}`+(cur.kind==="rod"?"":` · fuel ×${sinkVals(cur,cfg).fuel}, energy ×${sinkVals(cur,cfg).energy}`);
 }
 
 /* ================= core editor ================= */
@@ -870,7 +881,7 @@ function renderResults(R){
     ["Fuel per hour",per(fmt(perHour,2),F.item+"s")],
     ["One ingot lasts",per(fmt(ingotTicks/1200,1),"min")],
     water?["Steam per "+F.item,per(fmt(R.steam*ingotTicks),"mB")]:["RF per "+F.item,per(fmt(R.rfOut*ingotTicks),"RF")],
-    ["Effective rods",per(fmt(R.eff,2),"of "+fmt(R.rods))],
+    ["Effective rods",per(fmt(R.eff,2),"of "+fmt(R.rods)+(R.effFuel!==R.eff?` · ${fmt(R.effFuel,2)} for fuel`:""))],
     ["Heat sink power",per("×"+fmt(R.sinkFactor,3),R.countAdj+R.countNon>0?"avg × coverage × "+cfg.hsRf:"no heat sink cells")],
     ["Heat sink fuel",per("÷"+fmt(R.hsFuel,3),"weighted fuel value")],
     water?["Water boiled",per(fmt(R.waterIn),"mB/t")]:["Rod power factor",per(fmt(R.energyRod,2),"n^"+(cfg.eMode===1?cfg.eExp:"…"))],
@@ -884,10 +895,10 @@ function renderResults(R){
   $("results").innerHTML=cells.map(([k,v,c])=>`<div class="cell ${c||""}"><span class="k">${k}</span><span class="v">${v}</span></div>`).join("");
   const n=[];
   const sinks=R.countAdj+R.countNon>0;
-  if(R.rfRaw<cfg.minRf) n.push(["bad",`The formula gives ${fmt(R.rfRaw)} RF/t, below the floor of ${fmt(cfg.minRf)} (minRfPerTick), so the reactor makes ${fmt(cfg.minRf)}.`+(R.adjAvg<=0?" The heat sinks touching the rods average a negative energy value: graphite and ice wipe out power.":R.countAdj===0&&sinks?" No heat sink touches a rod, so coverage is zero.":"")]);
+  if(R.rfRaw<cfg.minRf) n.push(["bad",`The formula gives ${fmt(R.rfRaw)} RF/t, below the floor of ${fmt(cfg.minRf)} (minRfPerTick), so the reactor makes ${fmt(cfg.minRf)}.`+(R.adjAvg<=0?" The heat sinks touching the rods average a negative energy value"+(cfg.gEnergy<0?": graphite and ice wipe out power.":"."):R.countAdj===0&&sinks?" No heat sink touches a rod, so coverage is zero.":"")]);
   if(sinks&&R.coverage<1&&R.countAdj>0) n.push(["warn",`Only ${fmt(R.countAdj)} cells touch a rod for ${fmt(R.rods)} rod blocks, so power is cut to ${fmt(R.coverage*100,0)}%. Leave more space between rods.`]);
-  if(R.wallSides>0) n.push(["warn",`Rods touch the casing on ${fmt(R.wallSides/R.H)} side${R.wallSides/R.H>1?"s":""} per layer. Each one costs that rod ${fmt(cfg.penalty*100)}%. Optimized mode keeps rods a block off the walls.`]);
-  if(R.rodSides>0) n.push(["warn",`Rods touch each other on ${fmt(R.rodSides/R.H)} side${R.rodSides/R.H>1?"s":""} per layer (counted from both rods). Each costs that rod ${fmt(cfg.penalty*100)}%. A checkerboard has rods touch only at corners, which don't count.`]);
+  if(R.wallSides>0) n.push(["warn",`Rods touch the casing on ${fmt(R.wallSides/R.H)} side${R.wallSides/R.H>1?"s":""} per layer. Each one costs that rod ${penaltyText()}. Optimized mode keeps rods a block off the walls.`]);
+  if(R.rodSides>0) n.push(["warn",`Rods touch each other on ${fmt(R.rodSides/R.H)} side${R.rodSides/R.H>1?"s":""} per layer (counted from both rods). Each costs that rod ${penaltyText()}. A checkerboard has rods touch only at corners, which don't count.`]);
   if(!sinks) n.push(["warn","The interior is all rods: no heat sink cells, so power uses the plain formula and fuel burns at the full rate."]);
   const air=state.cells.filter((c,i)=>c==="air"&&touchesRod(state.cells,R.ix,R.iz,Math.floor(i/R.iz),i%R.iz)).length;
   if(air>0&&R.adjAvg<1.25) n.push(["good",`${air} column${air>1?"s":""} touching a rod ${air>1?"are":"is"} air. Air counts as energy ×1.0; gold (×1.25), netherite (×1.75), Ender Goo (×2.0) or Gelid Breezium (×3.0) there multiply the power.`]);
