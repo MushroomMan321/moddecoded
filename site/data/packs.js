@@ -135,8 +135,8 @@ window.MD_PACKS = [
   // out of each fork's code (see research/ntm-1.0.27-reactors.md). The original NTM is the "Mod defaults" row.
   {
     id: "ntmspace", name: "NTM:Space", mc: "1.7.10",
-    source: { repo: "https://github.com/JameH2/Hbm-s-Nuclear-Tech-GIT", commit: "0f9ad7b", checked: "2026-10-28" },
-    mods: { hbm: { config: { "zirnox.steamFactor": 187.5, "rbmk.rodHullLimit": 1500 }, note: "X5852_H261" } },
+    source: { repo: "https://github.com/JameH2/Hbm-s-Nuclear-Tech-GIT", commit: "28f0012", checked: "2026-12-18" },
+    mods: { hbm: { config: { "zirnox.steamFactor": 187.5, "rbmk.rodHullLimit": 1500, "fusion.recipe.stellar.input": 5 }, note: "X5853_H261" } },
   },
   {
     id: "ntm-ce", name: "NTM: Community Edition", mc: "1.12.2",
@@ -146,9 +146,9 @@ window.MD_PACKS = [
   },
   {
     id: "ntm-reforged", name: "NTM Reforged", mc: "1.12.2",
-    source: { repo: "https://github.com/alexsander55455455-cmyk/HBM-NTM-Reforged", commit: "9fe27aa", checked: "2026-10-28" },
+    source: { repo: "https://github.com/alexsander55455455-cmyk/HBM-NTM-Reforged", commit: "061c05d", checked: "2026-12-18" },
     mods: { hbm: { config: { "zirnox.steamFactor": 187.5, "rbmk.rodHullLimit": 1500, "rbmk.fuel.drx.yield": 1e8, "rbmk.fuel.hea242.meltingPoint": 3386,
-      "rbmk.fuel.heaus.function": "SQUARE_ROOT", "rbmk.fuel.heaus.heat": 2.0 }, note: "1.0.7 · PWR plates" } },
+      "rbmk.fuel.heaus.function": "SQUARE_ROOT", "rbmk.fuel.heaus.heat": 2.0, "fusion.recipe.stellar.input": 5 }, note: "1.0.8 · PWR plates" } },
   },
   {
     id: "ntm-fe", name: "NTM: Final Edition", mc: "1.12.2",
