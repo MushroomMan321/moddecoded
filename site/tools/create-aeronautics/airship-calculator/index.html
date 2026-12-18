@@ -9,7 +9,7 @@
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title>Create Aeronautics Calculator: Balloon Lift, Thrust &amp; Weight</title>
-<meta name="description" content="Create Aeronautics calculator: will your airship fly? Add up block weight, balloon volume, burners, levitite, propellers and thrusters, and see lift, the altitude it settles at and its top speed, from the Aeronautics 1.3.2 and Sable 2.0.5 code.">
+<meta name="description" content="Create Aeronautics calculator: will your airship fly? Add up block weight, balloon volume, burners, levitite, propellers and thrusters, and see lift, the altitude it settles at and its top speed, from the Aeronautics 1.3.3 and Sable 2.0.6 code.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400;600&family=VT323&display=swap">
@@ -110,7 +110,7 @@ select{font:600 13px var(--font-body);color:var(--ink);background:var(--bg);bord
   <nav class="crumbs" aria-label="Breadcrumb"><a href="/">Mod Decoded</a> / Create Aeronautics / Airship Calculator</nav>
   <header class="top">
     <h1>Create Aeronautics <span class="y">Airship Calculator</span></h1>
-    <span class="src">Aeronautics 1.3.2 · Simulated 1.3.2 · Sable 2.0.5 · Create Propulsion 1.1.5</span>
+    <span class="src">Aeronautics 1.3.3 · Simulated 1.3.3 · Sable 2.0.6 · Create Propulsion 2.1</span>
   </header>
   <p class="lede">Count the blocks on your ship, size the balloon, add propellers or thrusters, and see whether it flies, the altitude it settles at and how fast it goes. The 3D model is one plausible ship built from your counts, flying at that altitude, with the clouds at Y 192 going past at its top speed. Weight, lift and thrust match the mods' real formulas, including Sable's block mass tables.</p>
 
@@ -163,7 +163,8 @@ select{font:600 13px var(--font-body);color:var(--ink);background:var(--bg);bord
           <div id="props"></div>
           <button class="btn" type="button" id="addProp">Add propeller or thruster</button>
           <div class="frow"><label for="alt">Cruise altitude (Y)</label><input class="num" id="alt" type="number" min="-64" max="319"></div>
-          <p class="hint">Leave cruise altitude blank to use the height the ship settles at. Thrusters use full redstone and a clear 10 blocks behind them.</p>
+          <div class="frow"><label for="propVer">Create Propulsion version</label><select id="propVer"><option value="v2">2.1 (newest)</option><option value="v1">1.1.5 (ATM10: Aeronautics)</option></select></div>
+          <p class="hint">Leave cruise altitude blank to use the height the ship settles at. Thrusters use full redstone and a clear 10 blocks behind them. Propulsion 2.x pushes harder than 1.1.x: pick the version your pack ships (check the mods list).</p>
         </div>
       </div>
     </section>
@@ -205,6 +206,16 @@ airflow = 0.05 × √sails × RPM</pre>
         <span class="ref">BlockEntityPropeller (bearing)</span>
       </div>
       <div class="fact">
+        <h3>Propulsion 2.x thrusters push harder</h3>
+        <p>Thrusters ignore air pressure and speed: their push is a flat number times the fuel's multiplier. Create Propulsion 2.0 raised every base value, and tripled the solid fuel multipliers.</p>
+<pre>            1.1.x   2.x
+thruster    533     800
+liquid vec. 733     800
+ion         800     1000
+solid       200     400  (coal ×1 → ×3)</pre>
+        <span class="ref">PropulsionConfig baseThrust · solid_thruster_fuels</span>
+      </div>
+      <div class="fact">
         <h3>Envelopes are the drag</h3>
         <p>Every envelope or wool block adds 0.33 × pressure of drag per m/s. On a balloon ship that's usually most of the drag, which is why big balloons are slow.</p>
 <pre>envelope drag = 0.33 × blocks × p(y) × speed</pre>
@@ -244,7 +255,7 @@ const MASS=[
   ["mech","Shafts, cogwheels, belts, chests, barrels, seats, steering wheel",0.5],
   ["normal","Everything else: glass, burners, propellers, bearings, levitite, machines",1.0],
   ["stoneslab","Stone & cobblestone slabs / stairs",1.0],
-  ["stone","Stone, cobblestone, deepslate, basalt, obsidian; Propulsion thrusters",2.0],
+  ["stone","Stone, cobblestone, deepslate, basalt, obsidian; Propulsion thrusters (not solid fuel)",2.0],
   ["metal","Storage blocks (iron, gold…), anvils, flywheels",4.0],
 ];
 /* ---- thrust sources ---- */
@@ -253,17 +264,28 @@ const KINDS={
   smart:{name:"Smart propeller (vertical)", thrust:r=>1.0*r, airflow:r=>0.1*r, input:"RPM", vertical:true},
   bearing:{name:"Propeller bearing + sails", thrust:(r,p)=>0.2*Math.pow(p,1.5)*r, airflow:(r,p)=>0.05*Math.sqrt(p)*r, input:"RPM", sails:true},
   fan:{name:"Encased fan", thrust:r=>0.27*r, airflow:r=>0.09*r, input:"RPM"},
-  thruster:{name:"Propulsion thruster (liquid)", base:533.33, input:"fuel"},
-  lvector:{name:"Propulsion liquid vector thruster", base:733.33, input:"fuel"},
-  ion:{name:"Propulsion ion thruster (FE)", base:800, input:"none"},
-  solid:{name:"Propulsion solid fuel thruster", base:200, input:"solid"},
+  thruster:{name:"Propulsion thruster (liquid)", thr:true, input:"fuel"},
+  lvector:{name:"Propulsion liquid vector thruster", thr:true, input:"fuel"},
+  ion:{name:"Propulsion ion thruster (FE)", thr:true, input:"none"},
+  solid:{name:"Propulsion solid fuel thruster", thr:true, input:"solid"},
 };
+// Create Propulsion by version: PropulsionConfig baseThrust per thruster (pN = force units here), Sable mass tags
+// (data/sable/tags/block/heavy.json: weight 2, else 1) and solid_thruster_fuels thrust_multiplier.
+// v2 = 2.x (2.0 and 2.1 read the same), v1 = 1.1.x (ATM10: Aeronautics 0.8.0 ships 1.1.5).
+const PROPULSION={
+  v2:{base:{thruster:800,lvector:800,ion:1000,solid:400}, heavy:{thruster:1,lvector:1,ion:1}, solid:{coal:3.0,coalblock:3.45,blaze:1.5,planks:0.9}},
+  v1:{base:{thruster:533.33,lvector:733.33,ion:800,solid:200}, heavy:{thruster:1,ion:1}, solid:{coal:1.0,coalblock:1.15,blaze:1.5,planks:0.3}},
+};
+const PV=()=>PROPULSION[state.propVer]||PROPULSION.v2;
+// fluid fuels: config efficiency % × thruster_fuels thrust_multiplier (same in 1.1.x and 2.x)
 const FUELS={turpentine:["Turpentine",1.0],lava:["Lava",0.75],diesel:["Diesel (Create Diesel Generators)",1.1],kerosene:["Kerosene (TFMG)",2.415],hydrogen:["Hydrogen (Mekanism)",2.76]};
-const SOLIDS={coal:["Coal",1.0],coalblock:["Coal block",1.15],blaze:["Blaze cake",1.5],planks:["Planks",0.3]};
+const SOLIDS={coal:"Coal",coalblock:"Coal block",blaze:"Blaze cake",planks:"Planks"};
+// full-redstone thrust of one Propulsion thruster with its fuel
+const thrusterPush=pr=>{ const v=PV(), b=v.base[pr.kind]; return pr.kind==="solid"?b*(v.solid[pr.fuel]??v.solid.coal):pr.kind==="ion"?b:b*(FUELS[pr.fuel]?.[1]??1); };
 
 /* ---- state: the traced worked example (193 envelopes, 150 m³, 1 burner, 2 wooden props) ---- */
 const state={counts:{envelope:193,woodlight:30,sails:0,planks:77,mech:9,normal:5,stoneslab:0,stone:0,metal:0},
-  vol:150,burners:1,burnOut:500,vents:0,lev:0,endst:0,alt:"",props:[{kind:"prop",count:2,rpm:128,sails:8,fuel:"turpentine"}]};
+  vol:150,burners:1,burnOut:500,vents:0,lev:0,endst:0,alt:"",propVer:"v2",props:[{kind:"prop",count:2,rpm:128,sails:8,fuel:"turpentine"}]};
 try{ const s=JSON.parse(localStorage.getItem("aero-planner")||"null"); if(s&&s.counts) Object.assign(state,s); }catch(e){}
 
 function model(){
@@ -285,7 +307,7 @@ function model(){
   // horizontal: sum thrust sources (propellers fall off to 0 at their airflow speed; thrusters don't)
   const src=[];
   for(const pr of state.props){ const K=KINDS[pr.kind], n=+pr.count||0; if(!n||K.vertical) continue;
-    if(K.base){ const mult=pr.kind==="solid"?SOLIDS[pr.fuel]?.[1]??1:pr.kind==="ion"?1:FUELS[pr.fuel]?.[1]??1; src.push({T:n*K.base*mult,A:Infinity}); }
+    if(K.thr) src.push({T:n*thrusterPush(pr),A:Infinity});
     else { const r=+pr.rpm||0, sp=+pr.sails||0; src.push({T:n*K.thrust(r,sp)*p,A:K.airflow(r,sp)}); } }
   const levN=+state.lev||0;
   const drag=v=>{ const lin=0.33*envelopes*p*v+UNIVERSAL_DRAG*mass*v; const e=Math.exp(-1.5*v*v/9); return lin+G*levN*(0.05+1.5*e)*v; };
@@ -314,7 +336,7 @@ function renderProps(){
     const K=KINDS[pr.kind]; let mid;
     if(K.input==="RPM"){ mid=document.createElement("input"); mid.className="num"; mid.type="number"; mid.min=0; mid.max=256; mid.value=pr.rpm; mid.setAttribute("aria-label","RPM"); mid.onchange=()=>{ pr.rpm=Math.max(0,Math.min(256,+mid.value||0)); update(); }; }
     else if(K.input==="fuel"||K.input==="solid"){ mid=document.createElement("select"); mid.setAttribute("aria-label","Fuel"); const list=K.input==="solid"?SOLIDS:FUELS;
-      for(const [k,[n]] of Object.entries(list)){ const o=document.createElement("option"); o.value=k; o.textContent=n; mid.appendChild(o); } mid.value=pr.fuel; mid.onchange=()=>{ pr.fuel=mid.value; update(); }; }
+      for(const [k,v] of Object.entries(list)){ const n=Array.isArray(v)?v[0]:v; const o=document.createElement("option"); o.value=k; o.textContent=n; mid.appendChild(o); } mid.value=pr.fuel; mid.onchange=()=>{ pr.fuel=mid.value; update(); }; }
     else { mid=document.createElement("span"); mid.className="hint"; mid.textContent="40 FE/t"; }
     let sails; if(K.sails){ sails=document.createElement("input"); sails.className="num"; sails.type="number"; sails.min=1; sails.value=pr.sails; sails.setAttribute("aria-label","Sails on the bearing"); sails.onchange=()=>{ pr.sails=Math.max(1,Math.floor(+sails.value||1)); update(); }; }
     else { sails=document.createElement("span"); }
@@ -325,6 +347,7 @@ function renderProps(){
 function syncInputs(){
   for(const [k] of MASS) $("m-"+k).value=state.counts[k]||0;
   for(const k of ["vol","burners","burnOut","vents","lev","endst","alt"]) $(k).value=state[k];
+  $("propVer").value=PROPULSION[state.propVer]?state.propVer:"v2";
 }
 let M=null;
 function render(){
@@ -351,9 +374,12 @@ function render(){
   if(M.settle!==null&&M.settle>=319) n.push(["warn","Lift beats weight all the way to build height; the ship will keep rising to Y 320, where the air runs out."]);
   if(M.T0>0&&M.airflowCap>0&&!M.hasThruster&&M.vTop>M.airflowCap*0.9) n.push(["warn",`Close to the propellers' airflow speed (${fmt(M.airflowCap,1)} m/s), where their push drops to zero. Spin them faster or add sails to go faster.`]);
   if(M.envelopes>0&&M.T0>0) n.push(["good",`Envelope drag at cruise: ${fmt(0.33*M.envelopes*M.p,1)} per m/s, vs ${fmt(UNIVERSAL_DRAG*M.mass,1)} from general air resistance. Fewer envelopes means a faster ship.`]);
-  if(S.functional>(+state.counts.normal||0)) n.push(["warn",`Your burners, vents, propellers, levitite and end stone add up to ${fmt(S.functional)} blocks, but the weight table's "Everything else" row only has ${fmt(+state.counts.normal||0)}. Count them there too so their weight is included.`]);
-  if(S.nThr>(+state.counts.stone||0)) n.push(["warn",`Propulsion thrusters weigh 2 each, like stone. You have ${fmt(S.nThr)} but the stone row only counts ${fmt(+state.counts.stone||0)}.`]);
+  if(S.functional>(+state.counts.normal||0)) n.push(["warn",`Your burners, vents, propellers, levitite, end stone and 1-weight thrusters add up to ${fmt(S.functional)} blocks, but the weight table's "Everything else" row only has ${fmt(+state.counts.normal||0)}. Count them there too so their weight is included.`]);
+  if(S.nThr>(+state.counts.stone||0)) n.push(["warn",`These Propulsion thrusters weigh 2 each, like stone${PV()===PROPULSION.v1?" (in 1.1.x only the liquid and ion thrusters do)":" (solid fuel thrusters weigh 1)"}. You have ${fmt(S.nThr)} but the stone row only counts ${fmt(+state.counts.stone||0)}.`]);
   if(S.bal&&M.envelopes>0&&M.envelopes<S.bal.shell*0.5) n.push(["warn",`A rounded balloon enclosing ${fmt(S.bal.n)} blocks of air takes about ${fmt(S.bal.shell)} envelope blocks to close. You counted ${fmt(M.envelopes)}, so check the balloon size or the envelope count.`]);
+  if(state.props.some(p=>KINDS[p.kind].thr&&cnt(p.count)>0)) n.push(["warn", PV()===PROPULSION.v1
+    ? "Thrusters use Create Propulsion 1.1.x numbers, as ATM10: Aeronautics ships. On 2.x the same thrusters push 1.1 to 6 times harder."
+    : "Thrusters use Create Propulsion 2.x numbers. ATM10: Aeronautics still ships 1.1.5, where they push less: switch the version under Thrust. An instance updated from 1.1.x keeps the liquid thruster's old 533 in config/createpropulsion-common.toml ([thruster] baseThrust), because that setting kept its name: set it to 800 or delete the line."]);
   n.push(["warn","Top speed uses an assumed general air resistance (0.09 × mass × speed). That part runs in Sable's native physics code and couldn't be read, so treat speeds as estimates."]);
   $("notes").innerHTML=n.map(([c,t])=>`<li class="${c}">${t}</li>`).join("");
   drawSky(); update3D(hover?"hover":flies?"fly":"ground");
@@ -392,12 +418,12 @@ function balloonShape(V){ const s=1.7, r0=Math.cbrt(3*V/(4*Math.PI*s)); let best
   for(let r=Math.max(0.5,r0-0.8);r<=r0+0.8;r+=0.05){ const n=countInterior(s*r,r); if(!best||Math.abs(n-V)<Math.abs(best.n-V)) best={a:s*r,r,n}; } return best; }
 let S=null;
 function shipLayout(){
-  const c=state.counts, units=[], smart=[]; let nThr=0, nProp=0, nSmart=0;
+  const c=state.counts, units=[], smart=[]; let nThr=0, nLightThr=0, nProp=0, nSmart=0;
   for(const p of state.props){ const K=KINDS[p.kind], n=cnt(p.count); if(!n) continue;
     if(K.vertical){ nSmart+=n; for(let i=0;i<n&&smart.length<16;i++) smart.push(p); }
-    else { if(K.base) nThr+=n; else nProp+=n; for(let i=0;i<n&&units.length<24;i++) units.push(p); } }
+    else { if(K.thr){ if(PV().heavy[p.kind]) nThr+=n; else nLightThr+=n; } else nProp+=n; for(let i=0;i<n&&units.length<24;i++) units.push(p); } }
   const nBurn=cnt(state.burners), nVent=cnt(state.vents), nLev=cnt(state.lev), nEnd=cnt(state.endst);
-  const functional=nBurn+nVent+nLev+nEnd+nProp+nSmart;
+  const functional=nBurn+nVent+nLev+nEnd+nProp+nSmart+nLightThr;
   const hullMats=[["metal",cnt(c.metal)],["stone",Math.max(0,cnt(c.stone)-nThr)],["stoneslab",cnt(c.stoneslab)],["planks",cnt(c.planks)],["misc",Math.max(0,cnt(c.normal)-functional)]];
   const nHull=hullMats.reduce((a,m)=>a+m[1],0);
   const kindAt=i=>{ let s=0; for(const [k,n] of hullMats){ s+=n; if(i<s) return k; } return "planks"; };
@@ -447,16 +473,16 @@ function shipLayout(){
     cells.sort((a,b)=>b[1]-a[1]||Math.abs(a[0]-bx)-Math.abs(b[0]-bx));
     bal={cells,n:cells.length,shell,cy:by,top:by+R+1,bottom:by-R-1,clipped:cnt(state.vol)>BALLOON_CAP}; }
   // thrust at the stern, on a grid spaced by the widest rotor
-  const rOf=p=>{ const K=KINDS[p.kind]; if(K.base||p.kind==="fan") return 0.5; if(p.kind==="bearing") return Math.ceil(Math.max(1,cnt(p.sails))/4)+0.5; return 1.5; };
+  const rOf=p=>{ const K=KINDS[p.kind]; if(K.thr||p.kind==="fan") return 0.5; if(p.kind==="bearing") return Math.ceil(Math.max(1,cnt(p.sails))/4)+0.5; return 1.5; };
   const sp=Math.max(1,Math.ceil(2*Math.max(0.5,...units.map(rOf)))), slots=[];
   for(let m=0;m<12;m++) for(let k=-12;k<=12;k++) slots.push([k*sp,1+m*sp,Math.abs(k)+1.15*m+(k<0?0.01:0)]);
   slots.sort((a,b)=>a[2]-b[2]);
-  const placed=units.map((p,i)=>{ const [z,y]=slots[i], K=KINDS[p.kind]; map.set(key(-1,y,z),K.base?"thruster":p.kind==="fan"?"fan":"hub"); if(y>maxY) maxY=y; return {p,x:-1,y,z}; });
+  const placed=units.map((p,i)=>{ const [z,y]=slots[i], K=KINDS[p.kind]; map.set(key(-1,y,z),K.thr?"thruster":p.kind==="fan"?"fan":"hub"); if(y>maxY) maxY=y; return {p,x:-1,y,z}; });
   const smartAt=smart.map((p,i)=>{ const side=i%2?1:-1, j=Math.floor(i/2), x=1+3*(j%Math.max(1,Math.ceil(L/3))), z=side*(hw+2+3*Math.floor(j/Math.max(1,Math.ceil(L/3)))); map.set(key(x,1,z),"hub"); return {p,x,y:1,z}; });
   // bounds
   let mnX=1e9,mxX=-1e9,mnY=1e9,mxY=-1e9,mxZ=0;
   for(const k of map.keys()){ const [x,y,z]=k.split(",").map(Number); if(x<mnX)mnX=x; if(x>mxX)mxX=x; if(y<mnY)mnY=y; if(y>mxY)mxY=y; if(Math.abs(z)>mxZ) mxZ=Math.abs(z); }
-  return {map,L,hw,cx,bal,units:placed,smart:smartAt,burners,vents,hidden,moreUnits:Math.max(0,nProp+nThr-placed.length)+Math.max(0,nSmart-smartAt.length),
+  return {map,L,hw,cx,bal,units:placed,smart:smartAt,burners,vents,hidden,moreUnits:Math.max(0,nProp+nThr+nLightThr-placed.length)+Math.max(0,nSmart-smartAt.length),
     functional,nThr,minX:mnX,maxX:mxX,minY:mnY,maxY:mxY,maxZ:mxZ,shape:`${L}|${hw}|${bal?bal.n+"|"+bal.cy:0}`};
 }
 
@@ -595,7 +621,7 @@ function buildMoving(L){
   if(dyn){ root.remove(dyn); disposeTree(dyn); } dyn=new THREE.Group(); root.add(dyn); dyn.visible=false;
   rotors.length=flames.length=steams.length=0;
   for(const u of L.units){ const K=KINDS[u.p.kind], rpm=+u.p.rpm||0;
-    if(K.base){ const mult=u.p.kind==="solid"?SOLIDS[u.p.fuel]?.[1]??1:u.p.kind==="ion"?1:FUELS[u.p.fuel]?.[1]??1, len=1+3*Math.sqrt(K.base*mult/2024);
+    if(K.thr){ const len=1+3*Math.sqrt(thrusterPush(u.p)/2024);
       const f=new THREE.Mesh(s.cone,u.p.kind==="ion"?s.ion:s.fire); f.rotation.z=Math.PI/2; f.position.set(u.x-0.5-len/2,u.y,u.z); f.scale.y=len; dyn.add(f); flames.push({mesh:f,len,ph:Math.random()*6}); }
     else if(u.p.kind==="fan"){ const g=rotor(dyn,u.x-0.53,u.y,u.z,"x",rpm); for(let i=0;i<4;i++){ const b=new THREE.Mesh(s.fanBlade,s.dark); b.position.y=0.2; arm(g,"x",i,4).add(b); } }
     else if(u.p.kind==="bearing"){ const g=rotor(dyn,u.x-0.56,u.y,u.z,"x",rpm), n=Math.max(1,cnt(u.p.sails));
@@ -666,6 +692,7 @@ function update(){ try{ localStorage.setItem("aero-planner",JSON.stringify(state
 initGL();
 buildMassTable();
 for(const k of ["vol","burners","burnOut","vents","lev","endst"]) $(k).onchange=e=>{ state[k]=Math.max(0,+e.target.value||0); update(); };
+$("propVer").onchange=e=>{ state.propVer=e.target.value; update(); };
 $("alt").onchange=e=>{ state.alt=e.target.value===""?"":Math.min(319,Math.max(-64,+e.target.value)); update(); };
 $("addProp").onclick=()=>{ state.props.push({kind:"prop",count:1,rpm:128,sails:8,fuel:"turpentine"}); update(); };
 addEventListener("resize",drawSky);
